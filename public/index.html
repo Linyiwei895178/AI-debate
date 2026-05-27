@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Debate Arena · 数字蒸馏</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- 背景装饰 -->
+    <div class="glow-orb cyan"></div>
+    <div class="glow-orb pink"></div>
+    <div class="glow-orb purple"></div>
+    <div class="data-stream"></div>
+    <div class="data-stream"></div>
+    <div class="data-stream"></div>
+    <div class="data-stream"></div>
+    <div class="data-stream"></div>
+    <div class="corner-decoration top-left"></div>
+    <div class="corner-decoration top-right"></div>
+    <div class="corner-decoration bottom-left"></div>
+    <div class="corner-decoration bottom-right"></div>
+    <div class="particles" id="particles"></div>
+
+    <main class="app-shell">
+      <section class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">DIGITAL DISTILLATION ARENA</p>
+            <h1><span class="neon-text">AI</span> 辩论台</h1>
+          </div>
+          <div class="top-actions">
+            <a href="poster.html" class="poster-link">海报</a>
+            <button class="icon-button" id="exportMarkdown" title="导出 Markdown" aria-label="导出 Markdown">
+              <span aria-hidden="true">↓</span>
+            </button>
+            <button class="icon-button" id="exportJson" title="导出 JSON" aria-label="导出 JSON">
+              <span aria-hidden="true">{ }</span>
+            </button>
+            <button class="danger-button" id="resetDebate">重置</button>
+          </div>
+        </header>
+
+        <section class="debate-stage" aria-label="辩论记录">
+          <div class="status-strip">
+            <div class="status-item">
+              <span>当前环节</span>
+              <strong id="currentRound" class="neon-cyan">准备中</strong>
+            </div>
+            <div class="status-item">
+              <span>进度</span>
+              <strong id="progressLabel">0 / 0</strong>
+            </div>
+            <div class="status-item">
+              <span>模式</span>
+              <strong id="modeLabel">模拟 AI</strong>
+            </div>
+          </div>
+
+          <div id="transcript" class="transcript empty">
+            <div class="empty-state">
+              <div class="empty-icon">⚡</div>
+              <h2>设置议题后开始辩论</h2>
+              <p>双方 AI 会按开篇、反驳、质询、总结和裁判点评推进。<br>没有 API key 时也能先用模拟模式跑完整流程。</p>
+            </div>
+          </div>
+
+          <div class="stage-actions">
+            <button class="primary-button" id="startDebate">⚡ 开始辩论</button>
+            <button id="nextTurn" disabled>下一位发言</button>
+            <button id="autoRun" disabled>自动跑完</button>
+          </div>
+        </section>
+      </section>
+
+      <aside class="control-panel" aria-label="辩论设置">
+        <form id="settingsForm">
+          <!-- 议题设置 -->
+          <section class="panel-section">
+            <h2 class="section-title">⚔ 议题设置</h2>
+            <label>
+              辩题
+              <textarea id="topic" rows="3">AI 产品是否应该追求"完美发布"而非"快速迭代"？</textarea>
+            </label>
+            <div class="grid-two">
+              <label>
+                <span class="side-label affirmative">正方</span>
+                <input id="sideA" value="应该追求完美发布，用户体验不容妥协" />
+              </label>
+              <label>
+                <span class="side-label negative">反方</span>
+                <input id="sideB" value="应该快速迭代，在真实环境中持续优化" />
+              </label>
+            </div>
+          </section>
+
+          <!-- 规则 -->
+          <section class="panel-section">
+            <h2 class="section-title">⚙ 规则</h2>
+            <div class="grid-two">
+              <label>
+                轮数
+                <input id="roundCount" type="number" min="1" max="3" value="1" />
+              </label>
+              <label>
+                每次字数
+                <input id="maxTokens" type="number" min="120" max="1600" step="20" value="520" />
+              </label>
+            </div>
+            <label>
+              裁判标准
+              <textarea id="judgeCriteria" rows="2">清晰定义、证据质量、回应力度、现实可执行性、对风险的处理。</textarea>
+            </label>
+          </section>
+
+          <!-- 角色配置 Tab -->
+          <section class="panel-section">
+            <h2 class="section-title">🤖 角色配置</h2>
+            <div class="role-tabs">
+              <button type="button" class="role-tab active" data-role="affirmative">正方</button>
+              <button type="button" class="role-tab" data-role="negative">反方</button>
+              <button type="button" class="role-tab" data-role="judge">裁判</button>
+            </div>
+
+            <!-- 正方配置 -->
+            <div class="role-config active" data-role="affirmative">
+              <label>
+                角色名称
+                <input id="affirmativeName" value="正方" />
+              </label>
+              <label class="toggle-row">
+                <span>使用真实模型</span>
+                <input id="affirmativeLive" type="checkbox" />
+              </label>
+              <div class="api-compact">
+                <label>
+                  API Key
+                  <input id="affirmativeApiKey" type="password" placeholder="sk-..." autocomplete="off" />
+                </label>
+                <label>
+                  Base URL
+                  <input id="affirmativeBaseUrl" value="https://api.deepseek.com/v1" />
+                </label>
+                <div class="grid-two">
+                  <label>
+                    模型
+                    <input id="affirmativeModel" value="deepseek-chat" />
+                  </label>
+                  <label>
+                    创造度
+                    <input id="affirmativeTemperature" type="number" min="0" max="1.5" step="0.1" value="0.7" />
+                  </label>
+                </div>
+              </div>
+              <div class="skill-section">
+                <label>
+                  加载 Skill
+                  <select id="affirmativeSkill">
+                    <option value="">-- 无 Skill --</option>
+                  </select>
+                </label>
+                <button type="button" class="skill-refresh" id="refreshSkillsAffirmative">↻ 扫描本地 Skill</button>
+                <div class="skill-upload">
+                  <input type="file" id="uploadSkillAffirmative" accept=".skill,.md,SKILL.md" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 反方配置 -->
+            <div class="role-config" data-role="negative">
+              <label>
+                角色名称
+                <input id="negativeName" value="反方" />
+              </label>
+              <label class="toggle-row">
+                <span>使用真实模型</span>
+                <input id="negativeLive" type="checkbox" />
+              </label>
+              <div class="api-compact">
+                <label>
+                  API Key
+                  <input id="negativeApiKey" type="password" placeholder="sk-..." autocomplete="off" />
+                </label>
+                <label>
+                  Base URL
+                  <input id="negativeBaseUrl" value="https://api.deepseek.com/v1" />
+                </label>
+                <div class="grid-two">
+                  <label>
+                    模型
+                    <input id="negativeModel" value="deepseek-chat" />
+                  </label>
+                  <label>
+                    创造度
+                    <input id="negativeTemperature" type="number" min="0" max="1.5" step="0.1" value="0.7" />
+                  </label>
+                </div>
+              </div>
+              <div class="skill-section">
+                <label>
+                  加载 Skill
+                  <select id="negativeSkill">
+                    <option value="">-- 无 Skill --</option>
+                  </select>
+                </label>
+                <button type="button" class="skill-refresh" id="refreshSkillsNegative">↻ 扫描本地 Skill</button>
+                <div class="skill-upload">
+                  <input type="file" id="uploadSkillNegative" accept=".skill,.md,SKILL.md" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 裁判配置 -->
+            <div class="role-config" data-role="judge">
+              <label>
+                角色名称
+                <input id="judgeName" value="裁判" />
+              </label>
+              <label class="toggle-row">
+                <span>使用真实模型</span>
+                <input id="judgeLive" type="checkbox" />
+              </label>
+              <div class="api-compact">
+                <label>
+                  API Key
+                  <input id="judgeApiKey" type="password" placeholder="sk-..." autocomplete="off" />
+                </label>
+                <label>
+                  Base URL
+                  <input id="judgeBaseUrl" value="https://api.deepseek.com/v1" />
+                </label>
+                <div class="grid-two">
+                  <label>
+                    模型
+                    <input id="judgeModel" value="deepseek-chat" />
+                  </label>
+                  <label>
+                    创造度
+                    <input id="judgeTemperature" type="number" min="0" max="1.5" step="0.1" value="0.7" />
+                  </label>
+                </div>
+              </div>
+              <div class="skill-section">
+                <label>
+                  加载 Skill
+                  <select id="judgeSkill">
+                    <option value="">-- 无 Skill --</option>
+                  </select>
+                </label>
+                <button type="button" class="skill-refresh" id="refreshSkillsJudge">↻ 扫描本地 Skill</button>
+                <div class="skill-upload">
+                  <input type="file" id="uploadSkillJudge" accept=".skill,.md,SKILL.md" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 历史记录 -->
+          <section class="panel-section">
+            <h2 class="section-title">📋 辩论历史</h2>
+            <div id="historyList" class="history-list">
+              <p class="history-empty">暂无历史记录</p>
+            </div>
+          </section>
+        </form>
+      </aside>
+    </main>
+
+    <template id="messageTemplate">
+      <article class="message">
+        <div class="message-meta">
+          <span class="speaker"></span>
+          <span class="round"></span>
+        </div>
+        <div class="message-body"></div>
+      </article>
+    </template>
+
+    <script src="./app.js"></script>
+    <script>
+      // 粒子效果
+      const particlesContainer = document.getElementById('particles');
+      if (particlesContainer) {
+        for (let i = 0; i < 25; i++) {
+          const particle = document.createElement('div');
+          particle.className = 'particle';
+          particle.style.left = Math.random() * 100 + '%';
+          particle.style.animationDuration = (Math.random() * 10 + 5) + 's';
+          particle.style.animationDelay = (Math.random() * 5) + 's';
+          particle.style.opacity = Math.random() * 0.5 + 0.15;
+          const colors = ['#00f5ff', '#ff00ff', '#00ff66', '#ff6600', '#9900ff'];
+          particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+          particlesContainer.appendChild(particle);
+        }
+      }
+    </script>
+  </body>
+</html>

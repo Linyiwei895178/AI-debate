@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "skills": {
+    "andrej-karpathy-perspective": {
+      "source": "alchaincyf/karpathy-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "3b54967f342d9f3247e503b888f9d7401b1307dfa94482ed3f054b1336688edb"
+    },
+    "darwin-skill": {
+      "source": "alchaincyf/darwin-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "4eee26a53e9958763dfcc9792b4401234030d0a1198d8108e075eaa8bec78cf9"
+    },
+    "elon-musk-perspective": {
+      "source": "alchaincyf/elon-musk-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "b6a3388f2b518c41e96f9b5c2c6624dd5f97dd6d3cb00032f89c3e392947d541"
+    },
+    "feynman-perspective": {
+      "source": "alchaincyf/feynman-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "43b9390e1be50dc064559361bf5e9d9854c55c370ab4f380764c0e38007b4731"
+    },
+    "ilya-sutskever-perspective": {
+      "source": "alchaincyf/ilya-sutskever-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "8afb61bd2a6b4fccc3fa95cb869a5ed4831a92ceee338a222de975f15ce0695c"
+    },
+    "munger-perspective": {
+      "source": "alchaincyf/munger-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "0f3776a7c2439828476263a4972aec9339c32e24e4dc6f7098252fa9748fee68"
+    },
+    "paul-graham-perspective": {
+      "source": "alchaincyf/paul-graham-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "69d8e710d32be1f416e3c574c6b92f0627ee9ac4a4298984e2d96f3b994bdd71"
+    },
+    "steve-jobs-perspective": {
+      "source": "alchaincyf/steve-jobs-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "723c75a3bcda160588e59272c59c59001aa948ee9270f48ee954d1eb36ffae5d"
+    },
+    "trump-perspective": {
+      "source": "alchaincyf/trump-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "40480ad96bb3f78f8a336b97a59da755ad15e7398095d78bd4ba99b737b41b85"
+    },
+    "zhang-yiming-perspective": {
+      "source": "alchaincyf/zhang-yiming-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "21119ce3741b88dcecbd477c4df4a7068a0e02d88a3c88d2a97dfac9c09e4b69"
+    }
+  }
+}

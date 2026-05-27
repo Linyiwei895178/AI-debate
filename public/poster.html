@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 辩论赛 - 数字蒸馏 · 赛博永生</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+SC:wght@300;400;700;900&display=swap');
+
+        :root {
+            --neon-cyan: #00f5ff;
+            --neon-pink: #ff00ff;
+            --neon-blue: #0066ff;
+            --neon-purple: #9900ff;
+            --neon-green: #00ff66;
+            --neon-orange: #ff6600;
+            --neon-yellow: #ffcc00;
+            --neon-gold: #ffd700;
+            --dark-bg: #0a0a0f;
+            --dark-surface: #12121a;
+            --dark-card: #1a1a2e;
+            --grid-color: rgba(0, 245, 255, 0.06);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            background: var(--dark-bg);
+            color: #e0e0e0;
+            font-family: 'Noto Sans SC', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .poster {
+            position: relative;
+            min-height: 100vh;
+            background: 
+                linear-gradient(180deg, var(--dark-bg) 0%, #0d0d1a 50%, var(--dark-bg) 100%),
+                repeating-linear-gradient(0deg, transparent, transparent 49px, var(--grid-color) 50px),
+                repeating-linear-gradient(90deg, transparent, transparent 49px, var(--grid-color) 50px);
+        }
+
+        .poster::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: repeating-linear-gradient(
+                0deg, transparent, transparent 2px,
+                rgba(0, 245, 255, 0.02) 2px, rgba(0, 245, 255, 0.02) 4px
+            );
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .glow-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.35;
+            animation: float 10s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        .glow-orb.cyan { width: 500px; height: 500px; background: var(--neon-cyan); top: -150px; right: -150px; }
+        .glow-orb.pink { width: 400px; height: 400px; background: var(--neon-pink); bottom: -150px; left: -150px; animation-delay: -5s; }
+        .glow-orb.purple { width: 350px; height: 350px; background: var(--neon-purple); top: 40%; left: 60%; animation-delay: -3s; }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(40px, -40px) scale(1.15); }
+            66% { transform: translate(-30px, 30px) scale(0.9); }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* ===== 头部 ===== */
+        .header { text-align: center; padding: 80px 20px 60px; position: relative; }
+        .header::before, .header::after {
+            content: ''; position: absolute; left: 50%; transform: translateX(-50%); height: 2px;
+            background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+        }
+        .header::before { top: 0; width: 70%; }
+        .header::after { bottom: 0; width: 70%; }
+
+        .subtitle-top {
+            font-family: 'Orbitron', sans-serif; font-size: 13px; letter-spacing: 10px;
+            color: var(--neon-cyan); text-transform: uppercase; margin-bottom: 24px;
+            text-shadow: 0 0 15px var(--neon-cyan);
+        }
+
+        .main-title { font-size: clamp(52px, 9vw, 108px); font-weight: 900; line-height: 1.05; margin-bottom: 12px; }
+        .main-title .ai {
+            color: var(--neon-cyan);
+            text-shadow: 0 0 10px var(--neon-cyan), 0 0 30px var(--neon-cyan), 0 0 60px var(--neon-cyan);
+            animation: glitch 4s infinite;
+        }
+        .main-title .debate { color: #fff; text-shadow: 0 0 15px rgba(255,255,255,0.4); }
+
+        @keyframes glitch {
+            0%, 88%, 100% { transform: translate(0); }
+            90% { transform: translate(-3px, 2px); }
+            92% { transform: translate(3px, -2px); }
+            94% { transform: translate(-2px, -3px); }
+            96% { transform: translate(2px, 3px); }
+        }
+
+        .tagline {
+            font-size: clamp(18px, 3vw, 28px); color: var(--neon-pink);
+            text-shadow: 0 0 15px var(--neon-pink); margin-top: 24px;
+            font-weight: 300; letter-spacing: 6px;
+        }
+        .tagline-sub { font-size: 14px; color: rgba(255,255,255,0.45); margin-top: 12px; letter-spacing: 3px; }
+
+        /* ===== 数字蒸馏概念 ===== */
+        .distillation-section { margin: 80px 0; text-align: center; }
+        .distillation-title {
+            font-size: 13px; letter-spacing: 8px; color: var(--neon-green);
+            text-transform: uppercase; margin-bottom: 30px;
+            text-shadow: 0 0 15px var(--neon-green);
+        }
+        .distillation-desc {
+            max-width: 750px; margin: 0 auto; font-size: 16px; line-height: 2;
+            color: rgba(255,255,255,0.65);
+        }
+        .distillation-desc strong {
+            color: var(--neon-cyan); text-shadow: 0 0 8px var(--neon-cyan); font-weight: 700;
+        }
+
+        /* ===== 数字人对战 ===== */
+        .digital-beings-section { margin: 80px 0; }
+        .section-title {
+            font-size: 13px; letter-spacing: 8px; color: var(--neon-cyan);
+            text-transform: uppercase; margin-bottom: 50px; text-align: center;
+        }
+
+        .beings-grid {
+            display: grid; grid-template-columns: 1fr auto 1fr;
+            gap: 40px; align-items: stretch;
+        }
+
+        .being-card {
+            background: var(--dark-card); border-radius: 20px; overflow: hidden;
+            position: relative; transition: transform 0.4s, box-shadow 0.4s;
+        }
+        .being-card:hover { transform: translateY(-10px); }
+
+        .being-card.steve {
+            border: 1px solid rgba(0, 245, 255, 0.25);
+            box-shadow: 0 15px 50px rgba(0, 245, 255, 0.08);
+        }
+        .being-card.steve:hover { box-shadow: 0 20px 70px rgba(0, 245, 255, 0.18); }
+
+        .being-card.elon {
+            border: 1px solid rgba(255, 102, 0, 0.25);
+            box-shadow: 0 15px 50px rgba(255, 102, 0, 0.08);
+        }
+        .being-card.elon:hover { box-shadow: 0 20px 70px rgba(255, 102, 0, 0.18); }
+
+        /* 数字人头像容器 */
+        .being-avatar {
+            width: 100%; aspect-ratio: 4/3; position: relative; overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .being-avatar.steve-bg {
+            background: linear-gradient(180deg, #0a1a2a 0%, #0d2a3a 40%, #1a1a2e 100%);
+        }
+        .being-avatar.elon-bg {
+            background: linear-gradient(180deg, #2a1a0a 0%, #1a2a0a 40%, #1a1a2e 100%);
+        }
+
+        .digital-human { width: 85%; height: 85%; position: relative; }
+        .digital-human svg { width: 100%; height: 100%; }
+
+        .being-info { padding: 28px; }
+        .being-name { font-size: 26px; font-weight: 900; color: #fff; margin-bottom: 6px; }
+        .being-name-en {
+            font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 5px;
+            color: rgba(255,255,255,0.4); margin-bottom: 16px;
+        }
+        .being-skill {
+            display: inline-block; padding: 6px 16px; border-radius: 20px;
+            font-size: 11px; font-weight: 700; letter-spacing: 2px; margin-bottom: 16px;
+        }
+        .steve .being-skill {
+            background: rgba(0, 245, 255, 0.12); color: var(--neon-cyan);
+            border: 1px solid rgba(0, 245, 255, 0.25);
+        }
+        .elon .being-skill {
+            background: rgba(255, 102, 0, 0.12); color: var(--neon-orange);
+            border: 1px solid rgba(255, 102, 0, 0.25);
+        }
+        .being-stance { font-size: 15px; line-height: 1.7; color: rgba(255,255,255,0.65); }
+        .being-quote {
+            margin-top: 16px; padding-top: 16px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            font-style: italic; font-size: 13px; color: rgba(255,255,255,0.4);
+            line-height: 1.6;
+        }
+
+        /* VS 徽章 */
+        .vs-badge {
+            width: 110px; height: 110px; border-radius: 50%;
+            background: var(--dark-card); border: 2px solid var(--neon-cyan);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Orbitron', sans-serif; font-size: 30px; font-weight: 900;
+            color: var(--neon-cyan); text-shadow: 0 0 15px var(--neon-cyan);
+            box-shadow: 0 0 40px rgba(0, 245, 255, 0.25);
+            animation: pulse 2.5s ease-in-out infinite; position: relative; align-self: center;
+        }
+        .vs-badge::before {
+            content: ''; position: absolute; inset: -15px; border-radius: 50%;
+            border: 1px solid rgba(0, 245, 255, 0.15);
+            animation: pulse-ring 2.5s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 40px rgba(0, 245, 255, 0.25); }
+            50% { box-shadow: 0 0 70px rgba(0, 245, 255, 0.45); }
+        }
+        @keyframes pulse-ring {
+            0%, 100% { transform: scale(1); opacity: 0.4; }
+            50% { transform: scale(1.25); opacity: 0; }
+        }
+
+        /* ===== 裁判区域 ===== */
+        .judge-section { margin: 80px 0; }
+        .judge-card {
+            max-width: 500px; margin: 0 auto; background: var(--dark-card);
+            border-radius: 20px; overflow: hidden;
+            border: 1px solid rgba(0, 255, 102, 0.25);
+            box-shadow: 0 15px 50px rgba(0, 255, 102, 0.08);
+            transition: transform 0.4s, box-shadow 0.4s;
+        }
+        .judge-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 70px rgba(0, 255, 102, 0.18);
+        }
+        .judge-avatar {
+            width: 100%; aspect-ratio: 4/3;
+            background: linear-gradient(180deg, #0a2a1a 0%, #1a2a1a 40%, #1a1a2e 100%);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .judge-info { padding: 28px; text-align: center; }
+        .judge-name { font-size: 26px; font-weight: 900; color: #fff; margin-bottom: 6px; }
+        .judge-name-en {
+            font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 5px;
+            color: rgba(255,255,255,0.4); margin-bottom: 16px;
+        }
+        .judge-skill {
+            display: inline-block; padding: 6px 16px; border-radius: 20px;
+            font-size: 11px; font-weight: 700; letter-spacing: 2px; margin-bottom: 16px;
+            background: rgba(0, 255, 102, 0.12); color: var(--neon-green);
+            border: 1px solid rgba(0, 255, 102, 0.25);
+        }
+        .judge-role { font-size: 15px; color: rgba(255,255,255,0.65); margin-bottom: 12px; }
+        .judge-quote {
+            padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.08);
+            font-style: italic; font-size: 13px; color: rgba(255,255,255,0.4); line-height: 1.6;
+        }
+
+        /* ===== 辩题 ===== */
+        .topic-section {
+            margin: 80px 0; padding: 45px;
+            background: var(--dark-card); border: 1px solid rgba(0, 245, 255, 0.2);
+            border-radius: 20px; position: relative; overflow: hidden;
+        }
+        .topic-section::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink), var(--neon-purple), var(--neon-green));
+        }
+        .topic-label {
+            font-size: 12px; letter-spacing: 5px; color: var(--neon-cyan);
+            text-transform: uppercase; margin-bottom: 18px;
+        }
+        .topic-text { font-size: clamp(22px, 3.5vw, 34px); font-weight: 700; color: #fff; line-height: 1.5; }
+        .topic-context { margin-top: 22px; font-size: 14px; color: rgba(255,255,255,0.45); line-height: 1.8; }
+
+        /* ===== 辩论流程 ===== */
+        .flow-section { margin: 80px 0; }
+        .flow-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 20px; }
+        .flow-item {
+            padding: 28px 20px; background: var(--dark-card);
+            border: 1px solid rgba(0, 245, 255, 0.12); border-radius: 14px;
+            text-align: center; transition: all 0.3s;
+        }
+        .flow-item:hover {
+            border-color: var(--neon-cyan); box-shadow: 0 8px 35px rgba(0, 245, 255, 0.12);
+            transform: translateY(-5px);
+        }
+        .flow-icon { font-size: 36px; margin-bottom: 16px; }
+        .flow-name { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+        .flow-desc { font-size: 12px; color: rgba(255,255,255,0.5); line-height: 1.5; }
+
+        /* ===== 特性 ===== */
+        .features-section { margin: 80px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 25px; }
+        .feature-card {
+            padding: 32px; background: var(--dark-card);
+            border: 1px solid rgba(0, 245, 255, 0.08); border-radius: 16px;
+            position: relative; overflow: hidden; transition: all 0.3s;
+        }
+        .feature-card::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink));
+            transform: scaleX(0); transform-origin: left; transition: transform 0.4s;
+        }
+        .feature-card:hover::before { transform: scaleX(1); }
+        .feature-card:hover {
+            border-color: rgba(0, 245, 255, 0.25);
+            box-shadow: 0 12px 45px rgba(0, 245, 255, 0.08);
+        }
+        .feature-icon { font-size: 42px; margin-bottom: 20px; }
+        .feature-name { font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 12px; }
+        .feature-desc { font-size: 14px; color: rgba(255,255,255,0.6); line-height: 1.7; }
+
+        /* ===== CTA ===== */
+        .cta-section { text-align: center; padding: 70px 20px; margin-top: 50px; position: relative; }
+        .cta-section::before {
+            content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+            width: 50%; height: 1px;
+            background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+        }
+        .cta-button {
+            display: inline-block; padding: 20px 55px; background: transparent;
+            border: 2px solid var(--neon-cyan); border-radius: 10px;
+            color: var(--neon-cyan); font-size: 18px; font-weight: 700;
+            letter-spacing: 5px; text-transform: uppercase; text-decoration: none;
+            position: relative; overflow: hidden; transition: all 0.3s; cursor: pointer;
+        }
+        .cta-button::before {
+            content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 245, 255, 0.15), transparent);
+            transition: left 0.6s;
+        }
+        .cta-button:hover {
+            background: rgba(0, 245, 255, 0.08); box-shadow: 0 0 40px rgba(0, 245, 255, 0.25);
+            text-shadow: 0 0 12px var(--neon-cyan);
+        }
+        .cta-button:hover::before { left: 100%; }
+        .footer-text { margin-top: 35px; font-size: 12px; color: rgba(255,255,255,0.35); letter-spacing: 3px; }
+
+        /* ===== 装饰 ===== */
+        .corner-decoration { position: fixed; pointer-events: none; z-index: 50; }
+        .corner-decoration.top-left { top: 25px; left: 25px; width: 80px; height: 80px; border-top: 2px solid var(--neon-cyan); border-left: 2px solid var(--neon-cyan); }
+        .corner-decoration.top-right { top: 25px; right: 25px; width: 80px; height: 80px; border-top: 2px solid var(--neon-pink); border-right: 2px solid var(--neon-pink); }
+        .corner-decoration.bottom-left { bottom: 25px; left: 25px; width: 80px; height: 80px; border-bottom: 2px solid var(--neon-purple); border-left: 2px solid var(--neon-purple); }
+        .corner-decoration.bottom-right { bottom: 25px; right: 25px; width: 80px; height: 80px; border-bottom: 2px solid var(--neon-green); border-right: 2px solid var(--neon-green); }
+
+        .data-stream {
+            position: fixed; width: 1px; height: 100vh;
+            background: linear-gradient(180deg, transparent, var(--neon-cyan), transparent);
+            opacity: 0.2; animation: stream 5s linear infinite; pointer-events: none;
+        }
+        .data-stream:nth-child(1) { left: 8%; animation-delay: 0s; }
+        .data-stream:nth-child(2) { left: 25%; animation-delay: -1.2s; }
+        .data-stream:nth-child(3) { left: 50%; animation-delay: -2.5s; }
+        .data-stream:nth-child(4) { left: 75%; animation-delay: -3.8s; }
+        .data-stream:nth-child(5) { left: 92%; animation-delay: -0.8s; }
+        @keyframes stream {
+            0% { transform: translateY(-100%); opacity: 0; }
+            50% { opacity: 0.25; }
+            100% { transform: translateY(100%); opacity: 0; }
+        }
+
+        .neon-flicker { animation: flicker 5s infinite; }
+        @keyframes flicker {
+            0%, 18%, 22%, 25%, 53%, 57%, 100% {
+                text-shadow: 0 0 10px var(--neon-cyan), 0 0 25px var(--neon-cyan), 0 0 50px var(--neon-cyan);
+            }
+            20%, 24%, 55% { text-shadow: none; }
+        }
+
+        .avatar-glow { animation: avatar-glow 4s ease-in-out infinite; }
+        @keyframes avatar-glow {
+            0%, 100% { filter: drop-shadow(0 0 12px var(--neon-cyan)) brightness(1); }
+            50% { filter: drop-shadow(0 0 30px var(--neon-cyan)) brightness(1.1); }
+        }
+        .avatar-glow-orange { animation: avatar-glow-orange 4s ease-in-out infinite; }
+        @keyframes avatar-glow-orange {
+            0%, 100% { filter: drop-shadow(0 0 12px var(--neon-orange)) brightness(1); }
+            50% { filter: drop-shadow(0 0 30px var(--neon-orange)) brightness(1.1); }
+        }
+        .avatar-glow-green { animation: avatar-glow-green 4s ease-in-out infinite; }
+        @keyframes avatar-glow-green {
+            0%, 100% { filter: drop-shadow(0 0 12px var(--neon-green)) brightness(1); }
+            50% { filter: drop-shadow(0 0 30px var(--neon-green)) brightness(1.1); }
+        }
+
+        .particles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+        .particle {
+            position: absolute; width: 2px; height: 2px; background: var(--neon-cyan);
+            border-radius: 50%; animation: particle-float linear infinite;
+        }
+        @keyframes particle-float {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            10% { opacity: 0.8; }
+            90% { opacity: 0.8; }
+            100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+        }
+
+        @media (max-width: 900px) {
+            .beings-grid { grid-template-columns: 1fr; gap: 30px; }
+            .vs-badge { margin: 0 auto; }
+            .corner-decoration { display: none; }
+        }
+        @media (max-width: 600px) {
+            .topic-section { padding: 28px; }
+            .being-info, .judge-info { padding: 22px; }
+            .being-name, .judge-name { font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="glow-orb cyan"></div>
+    <div class="glow-orb pink"></div>
+    <div class="glow-orb purple"></div>
+    <div class="data-stream"></div>
+    <div class="data-stream"></div>
+    <div class="data-stream"></div>
+    <div class="data-stream"></div>
+    <div class="data-stream"></div>
+    <div class="corner-decoration top-left"></div>
+    <div class="corner-decoration top-right"></div>
+    <div class="corner-decoration bottom-left"></div>
+    <div class="corner-decoration bottom-right"></div>
+    <div class="particles" id="particles"></div>
+
+    <div class="poster">
+        <div class="container">
+            <!-- 头部 -->
+            <header class="header">
+                <p class="subtitle-top">DIGITAL DISTILLATION ARENA</p>
+                <h1 class="main-title">
+                    <span class="ai neon-flicker">AI</span>
+                    <span class="debate"> 辩论赛</span>
+                </h1>
+                <p class="tagline">数字蒸馏 · 赛博永生</p>
+                <p class="tagline-sub">提取伟大思想者的思维 DNA，让跨越时空的对话成为可能</p>
+            </header>
+
+            <!-- 数字蒸馏概念 -->
+            <section class="distillation-section">
+                <h2 class="distillation-title">What is Digital Distillation?</h2>
+                <p class="distillation-desc">
+                    <strong>数字蒸馏</strong>是一种思维提取技术——通过深度分析思想者的著作、演讲、决策记录，
+                    提取其核心心智模型、决策启发式和表达 DNA，形成可复用的 <strong>Skill</strong>。<br>
+                    这些 Skill 让 AI 能够以该思想者的视角和风格参与辩论，<br>
+                    实现某种意义上的 <strong>赛博永生</strong>。
+                </p>
+            </section>
+
+            <!-- 数字人对战 -->
+            <section class="digital-beings-section">
+                <h2 class="section-title">本期对决 · 思维 DNA 碰撞</h2>
+                <div class="beings-grid">
+                    <!-- 乔布斯 -->
+                    <div class="being-card steve">
+                        <div class="being-avatar steve-bg">
+                            <div class="digital-human avatar-glow">
+                                <svg viewBox="0 0 300 220" xmlns="http://www.w3.org/2000/svg">
+                                    <defs>
+                                        <linearGradient id="steveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" style="stop-color:#00f5ff;stop-opacity:0.9"/>
+                                            <stop offset="100%" style="stop-color:#0066ff;stop-opacity:0.7"/>
+                                        </linearGradient>
+                                        <filter id="glow">
+                                            <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+                                            <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                                        </filter>
+                                        <radialGradient id="faceGrad" cx="50%" cy="40%">
+                                            <stop offset="0%" style="stop-color:#00f5ff;stop-opacity:0.15"/>
+                                            <stop offset="100%" style="stop-color:#00f5ff;stop-opacity:0"/>
+                                        </radialGradient>
+                                    </defs>
+                                    <!-- 背景网格 -->
+                                    <g opacity="0.15">
+                                        <line x1="0" y1="55" x2="300" y2="55" stroke="#00f5ff" stroke-width="0.5"/>
+                                        <line x1="0" y1="110" x2="300" y2="110" stroke="#00f5ff" stroke-width="0.5"/>
+                                        <line x1="0" y1="165" x2="300" y2="165" stroke="#00f5ff" stroke-width="0.5"/>
+                                        <line x1="75" y1="0" x2="75" y2="220" stroke="#00f5ff" stroke-width="0.5"/>
+                                        <line x1="150" y1="0" x2="150" y2="220" stroke="#00f5ff" stroke-width="0.5"/>
+                                        <line x1="225" y1="0" x2="225" y2="220" stroke="#00f5ff" stroke-width="0.5"/>
+                                    </g>
+                                    <!-- 头部外轮廓 -->
+                                    <ellipse cx="150" cy="80" rx="50" ry="60" fill="url(#faceGrad)" stroke="url(#steveGrad)" stroke-width="2" filter="url(#glow)"/>
+                                    <!-- 面部结构线 -->
+                                    <path d="M120 70 Q150 55 180 70" fill="none" stroke="#00f5ff" stroke-width="1" opacity="0.5"/>
+                                    <path d="M125 90 Q150 100 175 90" fill="none" stroke="#00f5ff" stroke-width="1" opacity="0.4"/>
+                                    <!-- 眼睛 - 圆形眼镜 -->
+                                    <circle cx="135" cy="75" r="10" fill="none" stroke="#00f5ff" stroke-width="1.5" opacity="0.8" filter="url(#glow)"/>
+                                    <circle cx="165" cy="75" r="10" fill="none" stroke="#00f5ff" stroke-width="1.5" opacity="0.8" filter="url(#glow)"/>
+                                    <line x1="145" y1="75" x2="155" y2="75" stroke="#00f5ff" stroke-width="1" opacity="0.5"/>
+                                    <!-- 瞳孔 -->
+                                    <circle cx="135" cy="75" r="3" fill="#00f5ff" opacity="0.9">
+                                        <animate attributeName="opacity" values="0.9;0.5;0.9" dur="3s" repeatCount="indefinite"/>
+                                    </circle>
+                                    <circle cx="165" cy="75" r="3" fill="#00f5ff" opacity="0.9">
+                                        <animate attributeName="opacity" values="0.9;0.5;0.9" dur="3s" repeatCount="indefinite"/>
+                                    </circle>
+                                    <!-- 嘴部 -->
+                                    <path d="M140 100 Q150 105 160 100" fill="none" stroke="#00f5ff" stroke-width="1.2" opacity="0.6"/>
+                                    <!-- 高领毛衣 -->
+                                    <path d="M105 135 Q150 115 195 135 L200 195 Q150 210 100 195 Z" fill="none" stroke="url(#steveGrad)" stroke-width="2" filter="url(#glow)"/>
+                                    <path d="M120 140 Q150 125 180 140" fill="none" stroke="#00f5ff" stroke-width="1" opacity="0.4"/>
+                                    <!-- 数据流 -->
+                                    <g opacity="0.5">
+                                        <line x1="115" y1="150" x2="115" y2="185" stroke="#00f5ff" stroke-width="1" stroke-dasharray="4,4">
+                                            <animate attributeName="stroke-dashoffset" values="0;-8" dur="1.5s" repeatCount="indefinite"/>
+                                        </line>
+                                        <line x1="185" y1="150" x2="185" y2="185" stroke="#00f5ff" stroke-width="1" stroke-dasharray="4,4">
+                                            <animate attributeName="stroke-dashoffset" values="0;-8" dur="1.5s" repeatCount="indefinite"/>
+                                        </line>
+                                    </g>
+                                    <!-- 思维光环 -->
+                                    <circle cx="150" cy="25" r="18" fill="none" stroke="#00f5ff" stroke-width="1" opacity="0.4">
+                                        <animate attributeName="r" values="18;25;18" dur="3s" repeatCount="indefinite"/>
+                                        <animate attributeName="opacity" values="0.4;0.15;0.4" dur="3s" repeatCount="indefinite"/>
+                                    </circle>
+                                    <circle cx="150" cy="25" r="10" fill="none" stroke="#00f5ff" stroke-width="0.8" opacity="0.6">
+                                        <animate attributeName="r" values="10;14;10" dur="2s" repeatCount="indefinite"/>
+                                    </circle>
+                                    <!-- 思维文字线 -->
+                                    <line x1="130" y1="22" x2="170" y2="22" stroke="#00f5ff" stroke-width="1" opacity="0.5"/>
+                                    <line x1="135" y1="28" x2="165" y2="28" stroke="#00f5ff" stroke-width="0.8" opacity="0.35"/>
+                                    <!-- 苹果logo暗示 -->
+                                    <path d="M150 15 C148 12, 152 12, 150 15" fill="none" stroke="#00f5ff" stroke-width="0.8" opacity="0.4"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="being-info">
+                            <h3 class="being-name">史蒂夫·乔布斯</h3>
+                            <p class="being-name-en">STEVE JOBS · 1955-2011</p>
+                            <span class="being-skill">steve-jobs-perspective</span>
+                            <p class="being-stance">
+                                <strong style="color:var(--neon-cyan)">正方</strong>：AI 产品必须追求极致简洁与用户体验。
+                                技术应该隐形，让用户感受到的是魔法而非机器。发布前必须完美——因为第一印象只有一次。
+                            </p>
+                            <p class="being-quote">"Design is not just what it looks like. Design is how it works."<br>产品必须完美到不需要说明书。"</p>
+                        </div>
+                    </div>
+
+                    <!-- VS -->
+                    <div class="vs-badge">VS</div>
+
+                    <!-- 马斯克 -->
+                    <div class="being-card elon">
+                        <div class="being-avatar elon-bg">
+                            <div class="digital-human avatar-glow-orange">
+                                <svg viewBox="0 0 300 220" xmlns="http://www.w3.org/2000/svg">
+                                    <defs>
+                                        <linearGradient id="elonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" style="stop-color:#ff6600;stop-opacity:0.9"/>
+                                            <stop offset="100%" style="stop-color:#ffcc00;stop-opacity:0.7"/>
+                                        </linearGradient>
+                                        <radialGradient id="elonFace" cx="50%" cy="40%">
+                                            <stop offset="0%" style="stop-color:#ff6600;stop-opacity:0.15"/>
+                                            <stop offset="100%" style="stop-color:#ff6600;stop-opacity:0"/>
+                                        </radialGradient>
+                                    </defs>
+                                    <!-- 背景网格 -->
+                                    <g opacity="0.12">
+                                        <line x1="0" y1="55" x2="300" y2="55" stroke="#ff6600" stroke-width="0.5"/>
+                                        <line x1="0" y1="110" x2="300" y2="110" stroke="#ff6600" stroke-width="0.5"/>
+                                        <line x1="0" y1="165" x2="300" y2="165" stroke="#ff6600" stroke-width="0.5"/>
+                                        <line x1="75" y1="0" x2="75" y2="220" stroke="#ff6600" stroke-width="0.5"/>
+                                        <line x1="150" y1="0" x2="150" y2="220" stroke="#ff6600" stroke-width="0.5"/>
+                                        <line x1="225" y1="0" x2="225" y2="220" stroke="#ff6600" stroke-width="0.5"/>
+                                    </g>
+                                    <!-- 头部 -->
+                                    <ellipse cx="150" cy="80" rx="48" ry="58" fill="url(#elonFace)" stroke="url(#elonGrad)" stroke-width="2" filter="url(#glow)"/>
+                                    <!-- 面部结构 - 更硬朗 -->
+                                    <path d="M118 65 L150 52 L182 65" fill="none" stroke="#ff6600" stroke-width="1.5" opacity="0.6"/>
+                                    <path d="M122 88 Q150 98 178 88" fill="none" stroke="#ff6600" stroke-width="1" opacity="0.4"/>
+                                    <!-- 眼睛 - 更锐利 -->
+                                    <path d="M130 72 L142 68 L142 76 Z" fill="none" stroke="#ff6600" stroke-width="1.2" opacity="0.8"/>
+                                    <path d="M158 72 L170 68 L170 76 Z" fill="none" stroke="#ff6600" stroke-width="1.2" opacity="0.8"/>
+                                    <circle cx="136" cy="72" r="2.5" fill="#ff6600" opacity="0.9">
+                                        <animate attributeName="opacity" values="0.9;0.4;0.9" dur="2.5s" repeatCount="indefinite"/>
+                                    </circle>
+                                    <circle cx="164" cy="72" r="2.5" fill="#ff6600" opacity="0.9">
+                                        <animate attributeName="opacity" values="0.9;0.4;0.9" dur="2.5s" repeatCount="indefinite"/>
+                                    </circle>
+                                    <!-- 嘴部 - 坚定线条 -->
+                                    <line x1="138" y1="100" x2="162" y2="100" stroke="#ff6600" stroke-width="1.5" opacity="0.6"/>
+                                    <!-- 黑色T恤/夹克 -->
+                                    <path d="M100 135 L120 120 L150 125 L180 120 L200 135 L205 195 Q150 210 95 195 Z" fill="none" stroke="url(#elonGrad)" stroke-width="2" filter="url(#glow)"/>
+                                    <!-- SpaceX火箭元素 -->
+                                    <g transform="translate(150,155)">
+                                        <path d="M0 -20 L-8 10 L0 5 L8 10 Z" fill="none" stroke="#ff6600" stroke-width="1.5" opacity="0.7">
+                                            <animateTransform attributeName="transform" type="translate" values="0,0;0,-5;0,0" dur="2s" repeatCount="indefinite"/>
+                                        </path>
+                                        <path d="M-5 10 L0 20 L5 10" fill="none" stroke="#ffcc00" stroke-width="1" opacity="0.5">
+                                            <animate attributeName="opacity" values="0.5;0.2;0.5" dur="1s" repeatCount="indefinite"/>
+                                        </path>
+                                    </g>
+                                    <!-- 火星轨道 -->
+                                    <ellipse cx="150" cy="22" rx="30" ry="10" fill="none" stroke="#ff6600" stroke-width="0.8" opacity="0.4">
+                                        <animateTransform attributeName="transform" type="rotate" values="0 150 22;360 150 22" dur="6s" repeatCount="indefinite"/>
+                                    </ellipse>
+                                    <circle cx="180" cy="22" r="4" fill="#ff6600" opacity="0.6">
+                                        <animateTransform attributeName="transform" type="rotate" values="0 150 22;360 150 22" dur="6s" repeatCount="indefinite"/>
+                                    </circle>
+                                    <!-- 思维光环 -->
+                                    <circle cx="150" cy="22" r="15" fill="none" stroke="#ff6600" stroke-width="1" opacity="0.35">
+                                        <animate attributeName="r" values="15;22;15" dur="3.5s" repeatCount="indefinite"/>
+                                    </circle>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="being-info">
+                            <h3 class="being-name">埃隆·马斯克</h3>
+                            <p class="being-name-en">ELON MUSK · 1971-</p>
+                            <span class="being-skill">elon-musk-perspective</span>
+                            <p class="being-stance">
+                                <strong style="color:var(--neon-orange)">反方</strong>：AI 发展必须加速迭代。完美是发布的敌人——
+                                快速推出、收集反馈、持续优化。第一性原理思考，从物理极限出发，而不是从别人的经验出发。
+                            </p>
+                            <p class="being-quote">"I think it's possible for ordinary people to choose to be extraordinary."<br>失败是一种选项，如果不失败，说明创新不够。"</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 裁判 -->
+            <section class="judge-section">
+                <h2 class="section-title">裁判 · 中立视角</h2>
+                <div class="judge-card">
+                    <div class="judge-avatar">
+                        <div class="digital-human avatar-glow-green">
+                            <svg viewBox="0 0 300 220" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <linearGradient id="judgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#00ff66;stop-opacity:0.9"/>
+                                        <stop offset="100%" style="stop-color:#00cc99;stop-opacity:0.7"/>
+                                    </linearGradient>
+                                    <radialGradient id="judgeFace" cx="50%" cy="40%">
+                                        <stop offset="0%" style="stop-color:#00ff66;stop-opacity:0.12"/>
+                                        <stop offset="100%" style="stop-color:#00ff66;stop-opacity:0"/>
+                                    </radialGradient>
+                                </defs>
+                                <!-- 背景网格 -->
+                                <g opacity="0.1">
+                                    <line x1="0" y1="55" x2="300" y2="55" stroke="#00ff66" stroke-width="0.5"/>
+                                    <line x1="0" y1="110" x2="300" y2="110" stroke="#00ff66" stroke-width="0.5"/>
+                                    <line x1="0" y1="165" x2="300" y2="165" stroke="#00ff66" stroke-width="0.5"/>
+                                    <line x1="75" y1="0" x2="75" y2="220" stroke="#00ff66" stroke-width="0.5"/>
+                                    <line x1="150" y1="0" x2="150" y2="220" stroke="#00ff66" stroke-width="0.5"/>
+                                    <line x1="225" y1="0" x2="225" y2="220" stroke="#00ff66" stroke-width="0.5"/>
+                                </g>
+                                <!-- 头部 -->
+                                <ellipse cx="150" cy="80" rx="46" ry="56" fill="url(#judgeFace)" stroke="url(#judgeGrad)" stroke-width="2" filter="url(#glow)"/>
+                                <!-- 面部 - 平静中立 -->
+                                <path d="M125 68 Q150 58 175 68" fill="none" stroke="#00ff66" stroke-width="1" opacity="0.4"/>
+                                <!-- 眼睛 - 平静注视 -->
+                                <ellipse cx="136" cy="74" rx="8" ry="5" fill="none" stroke="#00ff66" stroke-width="1.2" opacity="0.7"/>
+                                <ellipse cx="164" cy="74" rx="8" ry="5" fill="none" stroke="#00ff66" stroke-width="1.2" opacity="0.7"/>
+                                <circle cx="136" cy="74" r="2.5" fill="#00ff66" opacity="0.8">
+                                    <animate attributeName="opacity" values="0.8;0.4;0.8" dur="4s" repeatCount="indefinite"/>
+                                </circle>
+                                <circle cx="164" cy="74" r="2.5" fill="#00ff66" opacity="0.8">
+                                    <animate attributeName="opacity" values="0.8;0.4;0.8" dur="4s" repeatCount="indefinite"/>
+                                </circle>
+                                <!-- 嘴部 - 平静 -->
+                                <path d="M142 98 Q150 101 158 98" fill="none" stroke="#00ff66" stroke-width="1" opacity="0.5"/>
+                                <!-- 休闲装/POLO衫 -->
+                                <path d="M105 135 Q150 118 195 135 L200 195 Q150 208 100 195 Z" fill="none" stroke="url(#judgeGrad)" stroke-width="2" filter="url(#glow)"/>
+                                <!-- 天平/裁判符号 -->
+                                <g transform="translate(150,155)">
+                                    <line x1="0" y1="-15" x2="0" y2="15" stroke="#00ff66" stroke-width="1.5" opacity="0.7"/>
+                                    <line x1="-15" y1="-10" x2="15" y2="-10" stroke="#00ff66" stroke-width="1.2" opacity="0.7"/>
+                                    <path d="M-15 -10 L-12 0 L-18 0 Z" fill="none" stroke="#00ff66" stroke-width="0.8" opacity="0.5"/>
+                                    <path d="M15 -10 L12 0 L18 0 Z" fill="none" stroke="#00ff66" stroke-width="0.8" opacity="0.5"/>
+                                </g>
+                                <!-- 思维光环 -->
+                                <circle cx="150" cy="22" r="16" fill="none" stroke="#00ff66" stroke-width="1" opacity="0.35">
+                                    <animate attributeName="r" values="16;22;16" dur="4s" repeatCount="indefinite"/>
+                                </circle>
+                                <!-- 数据流 -->
+                                <g opacity="0.4">
+                                    <line x1="120" y1="145" x2="120" y2="180" stroke="#00ff66" stroke-width="0.8" stroke-dasharray="3,5">
+                                        <animate attributeName="stroke-dashoffset" values="0;-8" dur="2s" repeatCount="indefinite"/>
+                                    </line>
+                                    <line x1="180" y1="145" x2="180" y2="180" stroke="#00ff66" stroke-width="0.8" stroke-dasharray="3,5">
+                                        <animate attributeName="stroke-dashoffset" values="0;-8" dur="2s" repeatCount="indefinite"/>
+                                    </line>
+                                </g>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="judge-info">
+                        <h3 class="judge-name">张一鸣</h3>
+                        <p class="judge-name-en">ZHANG YIMING · 1983-</p>
+                        <span class="judge-skill">zhang-yiming-perspective</span>
+                        <p class="judge-role">字节跳动 / TikTok 创始人 · 中立裁判</p>
+                        <p class="judge-quote">
+                            "Delay gratification. 好的判断来自对事实的尊重，而不是对立场的执着。<br>
+                            我会从用户价值、长期影响和可执行性三个维度来评判这场辩论。"
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 辩题 -->
+            <section class="topic-section">
+                <p class="topic-label">本期辩题</p>
+                <h2 class="topic-text">AI 产品是否应该追求"完美发布"而非"快速迭代"？</h2>
+                <p class="topic-context">
+                    乔布斯坚信产品必须完美到极致才能面向公众——用户体验不容妥协，第一印象只有一次。
+                    马斯克则推崇"快速失败、快速学习"的迭代哲学——在真实环境中持续优化比闭门打磨更重要。
+                    在 AI 技术飞速发展的今天，这两种产品哲学将如何碰撞？
+                </p>
+            </section>
+
+            <!-- 辩论流程 -->
+            <section class="flow-section">
+                <h2 class="section-title">辩论流程</h2>
+                <div class="flow-grid">
+                    <div class="flow-item">
+                        <div class="flow-icon">🎯</div>
+                        <h4 class="flow-name">开篇陈词</h4>
+                        <p class="flow-desc">双方阐述核心立场与思维框架</p>
+                    </div>
+                    <div class="flow-item">
+                        <div class="flow-icon">⚔️</div>
+                        <h4 class="flow-name">反驳环节</h4>
+                        <p class="flow-desc">针锋相对，拆解对方逻辑</p>
+                    </div>
+                    <div class="flow-item">
+                        <div class="flow-icon">❓</div>
+                        <h4 class="flow-name">质询环节</h4>
+                        <p class="flow-desc">深度追问，考验思维一致性</p>
+                    </div>
+                    <div class="flow-item">
+                        <div class="flow-icon">📝</div>
+                        <h4 class="flow-name">总结陈词</h4>
+                        <p class="flow-desc">凝练观点，最后冲刺</p>
+                    </div>
+                    <div class="flow-item">
+                        <div class="flow-icon">⚖️</div>
+                        <h4 class="flow-name">裁判点评</h4>
+                        <p class="flow-desc">张一鸣视角：用户价值 × 长期主义</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 特性 -->
+            <section class="features-section">
+                <div class="feature-card">
+                    <div class="feature-icon">🧬</div>
+                    <h4 class="feature-name">思维 DNA 提取</h4>
+                    <p class="feature-desc">从一手来源深度调研，提取核心心智模型、决策启发式和表达 DNA，构建可复用的 Skill</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">👤</div>
+                    <h4 class="feature-name">赛博永生</h4>
+                    <p class="feature-desc">让伟大思想者的思维方式在数字世界延续，跨越时空参与对话与辩论</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🔄</div>
+                    <h4 class="feature-name">多轮交锋</h4>
+                    <p class="feature-desc">自定义轮数，完整体验开篇、反驳、质询、总结的全流程辩论</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <h4 class="feature-name">智能裁判</h4>
+                    <p class="feature-desc">AI 裁判基于证据质量、回应力度、现实可执行性等多维度公正评判</p>
+                </div>
+            </section>
+
+            <!-- CTA -->
+            <section class="cta-section">
+                <a href="index.html" class="cta-button">进入辩论台</a>
+                <p class="footer-text">POWERED BY AI DEBATE ARENA · DIGITAL DISTILLATION · 2026</p>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        const particlesContainer = document.getElementById('particles');
+        for (let i = 0; i < 40; i++) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.animationDuration = (Math.random() * 10 + 5) + 's';
+            particle.style.animationDelay = (Math.random() * 5) + 's';
+            particle.style.opacity = Math.random() * 0.6 + 0.2;
+            const colors = ['#00f5ff', '#ff00ff', '#00ff66', '#ff6600', '#9900ff'];
+            particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+            particlesContainer.appendChild(particle);
+        }
+    </script>
+</body>
+</html>
