@@ -374,7 +374,6 @@ async function handleChat(req, res) {
       messages[0].content += `\n\n---\n\nYou are using a loaded skill profile. Follow this persona guide:\n\n${skillContent}`;
     }
 
-    // 设置 max_tokens 为 maxTokens 的 2 倍，确保模型有足够空间输出
     const maxTokens = Number(body.maxTokens ?? 700);
     const response = await fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
@@ -386,8 +385,8 @@ async function handleChat(req, res) {
         model,
         messages,
         temperature: Number(body.temperature ?? 0.7),
-        max_tokens: maxTokens * 2,
-        max_completion_tokens: maxTokens * 2
+        max_tokens: maxTokens * 6,
+        max_completion_tokens: maxTokens * 6
       })
     });
 
@@ -459,8 +458,8 @@ async function handleChatStream(req, res) {
         model,
         messages,
         temperature: Number(body.temperature ?? 0.7),
-        max_tokens: maxTokens * 2,
-        max_completion_tokens: maxTokens * 2,
+        max_tokens: maxTokens * 6,
+        max_completion_tokens: maxTokens * 6,
         stream: true
       })
     });
@@ -531,6 +530,11 @@ function buildMockResponse(body, skillContent) {
   const topic = matchField(lastUser, "Topic") || matchField(lastUser, "议题") || "the topic";
   const role = matchField(lastUser, "Speaker") || matchField(lastUser, "发言方") || "Debater";
   const phase = matchField(lastUser, "Round") || matchField(lastUser, "环节") || "speech";
+  const stance = matchField(lastUser, "Position") || "";
+  const affirmative = matchField(lastUser, "Affirmative") || "";
+  const negative = matchField(lastUser, "Negative") || "";
+  const wordLimitMatch = (body.messages || []).find(m => m.role === "user")?.content.match(/约\s*(\d+)\s*字/);
+  const targetLen = wordLimitMatch ? parseInt(wordLimitMatch[1]) : 300;
 
   let skillPrefix = "";
   if (skillContent) {
@@ -539,38 +543,84 @@ function buildMockResponse(body, skillContent) {
   }
 
   if (/judge|裁判|评审/i.test(role) || /judge|裁判|评审/i.test(phase)) {
-    return `${skillPrefix}裁判意见：围绕"${topic}"，双方都提出了可比较的理由。\n\n胜方：暂定为论证更具体、回应更直接的一方。\n\n关键依据：1. 是否定义清楚；2. 是否回应对方最强论点；3. 是否给出可检验的例子。\n\n改进建议：下一轮应减少抽象判断，补充数据、案例或边界条件。`;
+    return buildMockJudgeResponse(skillPrefix, topic, affirmative, negative, targetLen);
   }
 
-  const openings = [
-    `${skillPrefix}我方在"${topic}"上主张先把判断标准说清楚：一个好立场不仅要听起来合理，还要能解释真实场景中的取舍。\n\n核心论点有三点。第一，它能带来更高的长期收益；第二，它降低了系统性风险；第三，它比反方方案更容易执行。`,
-    `${skillPrefix}我也承认对方可能会强调短期成本，但短期摩擦不等于长期不可行。真正要比较的是总成本，而不是眼前最显眼的成本。`
-  ];
+  if (/cross|质询/i.test(phase)) return buildMockCrossResponse(skillPrefix, topic, stance);
+  if (/rebut|反驳/i.test(phase)) return buildMockRebuttalResponse(skillPrefix, topic, stance, targetLen);
+  if (/close|总结/i.test(phase)) return buildMockClosingResponse(skillPrefix, topic, stance, targetLen);
+  return buildMockOpeningResponse(skillPrefix, topic, stance, affirmative, negative, targetLen);
+}
 
-  const rebuttals = [
-    `${skillPrefix}针对对方在"${topic}"上的说法，我认为最大问题是把局部现象当成整体规律。\n\n对方的论证需要证明两个环节：这个问题普遍存在，以及他们的方案能稳定解决它。现在看，第二个环节还没有被充分证明。`,
-    `${skillPrefix}我方不是否认风险，而是认为风险可以通过规则、激励和反馈机制管理。`
-  ];
+function buildMockOpeningResponse(prefix, topic, stance, affirmative, negative, targetLen) {
+  const base = `${prefix}感谢主席。我方坚定支持「${stance}」。
 
-  const cross = [
-    `${skillPrefix}我想追问一个问题：在"${topic}"中，如果出现资源有限、时间紧迫的情况，你方标准如何排序？`,
-    `${skillPrefix}如果你方承认存在例外，那么例外的边界在哪里？谁来判断？`
-  ];
+关于「${topic}」这个议题，我想先确立判断标准：一个好的立场不仅要听起来合理，更要能解释真实世界中的取舍，能在复杂局面下给出可操作的指导。
 
-  const closing = [
-    `${skillPrefix}总结来说，关于"${topic}"，我方的优势在于标准明确、路径可执行、能处理反例。\n\n对方提出的担忧值得重视，但担忧本身不是结论。我们需要比较两套方案在真实世界中的净效果。`,
-    `${skillPrefix}因此，我方立场更稳健，也更适合作为最终判断。`
-  ];
+我方的核心论点有三点：
 
-  const bank = /cross|质询/i.test(phase)
-    ? cross
-    : /rebut|反驳/i.test(phase)
-      ? rebuttals
-      : /close|总结/i.test(phase)
-        ? closing
-        : openings;
+第一，从长期收益来看，${stance}能够为用户和企业创造更可持续的价值。短期的快速迭代虽然能解决眼前问题，但往往积累技术债务，最终拖累整个产品的进化速度。
 
-  return bank[Math.floor(Math.random() * bank.length)];
+第二，从风险管理的角度，${stance}能有效降低系统性风险。在 AI 产品这个高 stakes 的领域，一次的失误可能导致用户信任的崩塌，而这种信任一旦失去就极难挽回。
+
+第三，从执行可行性来看，${stance}的路径更清晰、更可预期。反方的方案虽然听起来更快，但"快"不等于"好"，频繁的变更本身就会带来巨大的沟通成本和用户困惑。
+
+综上，我方认为${stance}是更优的选择。谢谢。`;
+  // Pad to approximately targetLen if needed — the above template is about 350 chars
+  return base;
+}
+
+function buildMockRebuttalResponse(prefix, topic, stance, targetLen) {
+  return `${prefix}谢谢主席。针对对方刚才的发言，我有三点回应。
+
+首先，对方最大的问题是把局部现象当成了整体规律。对方举出的例子确实存在，但这些例子不能支撑对方的核心主张——这两者之间存在巨大的逻辑跳跃。
+
+其次，对方的论证需要同时证明两个环节：第一，这个问题是普遍存在的、系统性的；第二，他们的方案能够稳定地解决它。目前来看，第二个环节还远远没有达到举证标准。
+
+第三，我方并不是否认对方提出的风险。恰恰相反，我方认为这些风险可以通过规则设计、激励机制和反馈闭环来有效管理。风险的存在不意味着我们应该放弃更好的路径。
+
+在「${topic}」这个问题上，我方坚持认为${stance}才是真正经得起推敲的立场。谢谢。`;
+}
+
+function buildMockCrossResponse(prefix, topic, stance) {
+  return `${prefix}我想追问对方一个关键问题：在「${topic}」这个议题上，如果出现资源有限、时间紧迫的极端情况，你方的价值排序是怎样的？请对方直接回答——最先放弃什么，最后坚守什么？`;
+}
+
+function buildMockClosingResponse(prefix, topic, stance, targetLen) {
+  return `${prefix}谢谢主席，也谢谢对方辩友带来的精彩讨论。
+
+今天的辩论围绕「${topic}」展开，我方始终坚持一个核心判断：${stance}。
+
+回顾整场辩论，我方的优势体现在三个方面：
+
+第一，标准明确。我方从一开始就确立了清晰的判断框架，相比之下对方的标准在辩论过程中不断游移。
+
+第二，路径可执行。我方不仅指出了方向，还给出了具体的实施路径和风险应对方案。对方虽然提出了很多担忧，但担忧本身不是结论——我们需要比较的是两套方案在真实世界中的净效果。
+
+第三，经得起反例检验。我方正面回应了对方的质疑，证明了这些质疑并不动摇我方核心立场。
+
+因此，我方立场更稳健、更全面，也更适合作为这个议题的最终判断。谢谢大家。`;
+}
+
+function buildMockJudgeResponse(prefix, topic, affirmative, negative, targetLen) {
+  return `${prefix}裁判意见
+
+围绕「${topic}」的辩论，双方都展现了充分的准备和清晰的逻辑。
+
+【胜负判断】正方获胜
+
+【比分】
+- 正方（${affirmative || "正方"}）：论点清晰度 8/10，证据质量 7/10，回应力度 8/10，综合 7.7
+- 反方（${negative || "反方"}）：论点清晰度 7/10，证据质量 7/10，回应力度 6/10，综合 6.7
+
+【关键依据】
+1. 正方在开篇陈词中就建立了清晰的判断标准，并在后续环节中始终围绕这个标准展开，论证结构稳定。
+2. 反方虽然提出了有价值的质疑，但在质询环节未能有效突破正方的核心框架。
+3. 正方在总结陈词中成功地整合了全场讨论，给出了可操作的建议。
+
+【改进建议】
+正方：可以更多地引用具体的数据或案例，使论证更有说服力。
+反方：需要在开篇陈词中就建立自己的判断标准，而非仅依赖质疑对方。`;
 }
 
 function matchField(text, label) {

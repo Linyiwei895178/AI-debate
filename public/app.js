@@ -457,8 +457,8 @@ function buildMessages(settings, turn) {
   const isJudge = turn.side === "judge";
   const wordLimit = settings.maxTokens || 520;
   const system = isJudge
-    ? "You are a strict debate judge. Decide based on argument quality, clash, evidence, and practical reasoning. Respond in Chinese. Do NOT use any markdown formatting like ** or * or #. Use plain text only."
-    : `You are a skilled debate agent. Argue forcefully but fairly, address the best opposing arguments, and avoid fabricating statistics. Respond in Chinese. Do NOT use any markdown formatting like ** or * or #. Use plain text only. Your response must be at least ${wordLimit} Chinese characters long.`;
+    ? `You are a strict debate judge. You MUST write a complete judgment of approximately ${wordLimit} Chinese characters. Structure: (1) Winner announcement, (2) Score breakdown for each side on clarity/evidence/rebuttal, (3) Key deciding reasons, (4) Improvement suggestions for both sides. Respond in Chinese. Do NOT use markdown formatting. Make sure your response is COMPLETE — never end mid-sentence.`
+    : `You are a skilled debate agent. You MUST write a complete speech of approximately ${wordLimit} Chinese characters. Structure your response as: (1) Opening framing, (2) 2-3 core arguments with examples, (3) Rebuttal of the opponent's strongest point, (4) Strong closing. Argue forcefully but fairly, and avoid fabricating statistics. Respond in Chinese. Do NOT use markdown formatting. CRITICAL: Your response MUST be complete and end with a proper conclusion — never stop mid-sentence or mid-argument.`;
 
   const user = [
     `Topic: ${settings.topic}`,
@@ -468,11 +468,11 @@ function buildMessages(settings, turn) {
     `Affirmative: ${settings.sideA}`,
     `Negative: ${settings.sideB}`,
     `Judge Criteria: ${settings.judgeCriteria}`,
-    `Word limit: You MUST write at least ${wordLimit} Chinese characters. Do not stop early.`,
+    `Required length: Write a COMPLETE speech of approximately ${wordLimit} Chinese characters. Finish your entire argument with a proper ending.`,
     priorTranscript ? `Transcript so far:\n${priorTranscript}` : "Transcript so far: none",
     isJudge
-      ? "请给出胜方、比分、关键理由和双方改进建议。不要使用markdown格式，只用纯文本。"
-      : `请生成本轮发言。结构要清楚，有论点、有回应、有现实例子。必须写满${wordLimit}字以上，不要提前结束。不要使用**或*或#等markdown标记，只用纯文本。`
+      ? "输出要求：给出一份完整的裁判意见，包含胜负判断、比分、关键理由和改进建议。完成后用自然语气收尾，不要在中途截断。"
+      : `输出要求：写一篇完整的辩论发言，约${wordLimit}字。结构：开篇框架 → 2-3个核心论点配例子 → 反驳对方最强论点 → 有力收尾。必须完整结束，不能说到一半就停。`
   ].join("\n");
 
   return [
