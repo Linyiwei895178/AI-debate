@@ -1,62 +1,97 @@
 # AI Debate Arena
 
-一个完整的本地 AI 辩论项目。它可以让正方、反方和裁判围绕一个议题自动完成辩论，也支持导出 Markdown 或 JSON 记录。
-
-## 功能
-
-- 自定义辩题、正方立场、反方立场和裁判标准
-- 自动生成开篇陈词、反驳、质询、总结陈词和裁判点评
-- 支持 OpenAI-compatible `/chat/completions` 接口
-- 没有 API key 时自动使用模拟 AI，方便立即体验完整流程
-- 辩论记录可导出为 Markdown 或 JSON
-- 零前端依赖，后端只使用 Node.js 内置模块
-
-## 运行
-
-请先确认已经安装 Node.js 18 或更高版本。
-
-```bash
-npm start
-```
-
-然后打开：
-
-```text
-http://localhost:5173
-```
-
-## 使用真实 AI
-
-你可以在页面右侧打开“使用真实模型”，填入 API Key、Base URL 和模型名。
-
-也可以用环境变量启动：
-
-```bash
-$env:OPENAI_API_KEY="你的 API Key"
-$env:OPENAI_BASE_URL="https://api.openai.com/v1"
-$env:OPENAI_MODEL="gpt-4.1-mini"
-npm start
-```
-
-如果没有填写 API Key，项目会自动进入模拟 AI 模式。
+一个完整的本地AI辩论应用，支持OpenAI兼容模型和离线模拟。
 
 ## 项目结构
 
-```text
+```
 .
-├── package.json
-├── server.js
-├── public
-│   ├── index.html
-│   ├── styles.css
-│   └── app.js
-└── README.md
+├── server.js              # 主服务器文件
+├── package.json           # 项目依赖配置
+├── skills-lock.json       # 技能锁定文件
+├── .agents/skills/        # 本地技能目录
+│   ├── andrej-karpathy-perspective/
+│   ├── darwin-skill/
+│   ├── elon-musk-perspective/
+│   └── ... (其他技能)
+├── public/skills/         # 公共技能目录
+│   └── test-skill/
+├── public/                # 前端资源目录
+└── ...
 ```
 
-## 后续可扩展方向
+## 技能加载问题排查
 
-- 增加多人在线房间
-- 增加辩论评分细则和雷达图
-- 增加流式输出
-- 给不同辩手配置不同模型或人格
-- 保存历史辩论到本地数据库
+### 常见问题及解决方案
+
+1. **技能目录不存在**
+   - 确保 `.agents/skills/` 目录存在
+   - 如果缺失，可以从 `skills-lock.json` 中的配置下载相应技能
+
+2. **技能文件损坏或格式错误**
+   - 检查技能目录中的 `SKILL.md` 文件是否完整
+   - 确保文件编码为 UTF-8
+
+3. **权限问题**
+   - 确保 Node.js 进程对技能目录有读取权限
+
+### 调试技巧
+
+启动服务器时，系统会输出详细的技能扫描日志：
+```bash
+npm start
+```
+
+日志将显示：
+- 扫描的技能目录路径
+- 发现的技能数量
+- 每个技能加载的状态
+- 任何加载失败的详细错误信息
+
+### 故障排除步骤
+
+1. 检查技能目录是否存在：
+   ```bash
+   ls -la .agents/skills/
+   ```
+
+2. 检查技能文件是否完整：
+   ```bash
+   cat .agents/skills/andrej-karpathy-perspective/SKILL.md
+   ```
+
+3. 查看服务器启动日志，确认技能加载情况
+
+## 功能特性
+
+- 支持多种AI模型（如DeepSeek）
+- 本地运行，无需网络连接
+- 支持技能系统，可以加载预定义的角色技能
+- 支持离线模拟模式
+- 流式响应支持
+- 响应式前端界面
+
+## 启动方式
+
+```bash
+# 安装依赖
+npm install
+
+# 启动服务器
+npm start
+
+# 或者开发模式
+npm run dev
+```
+
+访问 `http://localhost:5173` 开始使用。
+
+## 技能系统
+
+技能系统允许您加载预定义的角色模板，例如：
+- Andrej Karpathy 视角
+- Elon Musk 视角
+- Paul Graham 视角
+- 等等...
+
+技能文件必须包含 `SKILL.md` 文件，并遵循特定格式。

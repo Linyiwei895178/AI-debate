@@ -186,6 +186,13 @@ function scanSkillsRobust() {
             console.log(`    成功加载技能: ${skillName}`);
           } catch (readErr) {
             console.error(`    读取技能文件失败 ${entry.name}:`, readErr.message);
+            // 尝试读取其他可能的文件
+            try {
+              const files = fs.readdirSync(fullPath);
+              console.log(`    目录中的文件: ${files.join(', ')}`);
+            } catch (listErr) {
+              console.error(`    列出目录文件失败 ${entry.name}:`, listErr.message);
+            }
             continue;
           }
         } else if (entry.isFile()) {
@@ -252,6 +259,13 @@ function scanSkillsRobust() {
             console.log(`    成功加载技能: ${skillName}`);
           } catch (readErr) {
             console.error(`    读取技能文件失败 ${entry.name}:`, readErr.message);
+            // 尝试读取其他可能的文件
+            try {
+              const files = fs.readdirSync(fullPath);
+              console.log(`    目录中的文件: ${files.join(', ')}`);
+            } catch (listErr) {
+              console.error(`    列出目录文件失败 ${entry.name}:`, listErr.message);
+            }
             continue;
           }
         } else if (entry.isFile()) {
@@ -289,6 +303,8 @@ function scanSkillsRobust() {
     return allSkills;
   } catch (err) {
     console.error("scanSkillsRobust error:", err);
+    // 记录更详细的错误信息
+    console.error("Error stack:", err.stack);
     return [];
   }
 }
@@ -318,24 +334,30 @@ async function uploadSkillFolder(role, folderName, files) {
 
 function loadSkill(skillId) {
   try {
+    console.log("尝试加载技能:", skillId);
     // 先尝试加载文件夹中的 SKILL.md
     const folderPath = path.join(SKILLS_DIR, skillId);
     const skillMdPath = path.join(folderPath, "SKILL.md");
     if (fs.existsSync(skillMdPath)) {
+      console.log("从文件夹加载技能:", skillMdPath);
       return fs.readFileSync(skillMdPath, "utf-8");
     }
     // 再尝试加载 .skill 文件
     let filePath = path.join(SKILLS_DIR, `${skillId}.skill`);
     if (fs.existsSync(filePath)) {
+      console.log("从 .skill 文件加载技能:", filePath);
       return fs.readFileSync(filePath, "utf-8");
     }
     // 最后尝试加载 .md 文件
     filePath = path.join(SKILLS_DIR, `${skillId}.md`);
     if (fs.existsSync(filePath)) {
+      console.log("从 .md 文件加载技能:", filePath);
       return fs.readFileSync(filePath, "utf-8");
     }
+    console.log("未找到技能:", skillId);
     return null;
-  } catch {
+  } catch (error) {
+    console.error("加载技能失败:", skillId, error.message);
     return null;
   }
 }
@@ -357,7 +379,9 @@ async function handleChat(req, res) {
     // 加载 Skill
     let skillContent = null;
     if (body.skillId) {
+      console.log("正在加载技能:", body.skillId);
       skillContent = loadSkill(body.skillId);
+      console.log("技能加载结果:", !!skillContent);
     }
 
     if (!apiKey) {
@@ -404,6 +428,7 @@ async function handleChat(req, res) {
       text: payload.choices?.[0]?.message?.content || ""
     });
   } catch (error) {
+    console.error("handleChat error:", error);
     sendJson(res, 500, { error: error.message || "Unexpected server error." });
   }
 }
