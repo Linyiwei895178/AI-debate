@@ -34,6 +34,9 @@
             <button class="icon-button" id="exportMarkdown" title="导出 Markdown" aria-label="导出 Markdown">
               <span aria-hidden="true">↓</span>
             </button>
+            <button class="icon-button" id="autoPlayToggle" title="自动朗读（关闭中）" aria-label="自动朗读">
+              <span aria-hidden="true">🔇</span>
+            </button>
             <button class="icon-button" id="exportJson" title="导出 JSON" aria-label="导出 JSON">
               <span aria-hidden="true">{ }</span>
             </button>
@@ -164,6 +167,21 @@
                   <input type="file" id="uploadSkillAffirmative" accept=".skill,.md,SKILL.md" />
                 </div>
               </div>
+              <div class="tts-voice-section">
+                <label>
+                  TTS 语音
+                  <select id="affirmativeTtsVoice">
+                    <option value="zh-CN-YunxiNeural">云希 (清澈男声)</option>
+                    <option value="zh-CN-YunyangNeural">云扬 (深沉男声)</option>
+                    <option value="zh-CN-YunjianNeural">云健 (运动男声)</option>
+                    <option value="zh-CN-YunxiaNeural">云夏 (活泼男声)</option>
+                    <option value="zh-CN-YunzeNeural">云泽 (沉稳男声)</option>
+                    <option value="zh-CN-XiaoxiaoNeural">晓晓 (温柔女声)</option>
+                    <option value="zh-CN-XiaoyiNeural">晓伊 (知性女声)</option>
+                    <option value="zh-CN-XiaoqiuNeural">晓秋 (成熟女声)</option>
+                  </select>
+                </label>
+              </div>
             </div>
 
             <!-- 反方配置 -->
@@ -207,6 +225,21 @@
                 <div class="skill-upload">
                   <input type="file" id="uploadSkillNegative" accept=".skill,.md,SKILL.md" />
                 </div>
+              </div>
+              <div class="tts-voice-section">
+                <label>
+                  TTS 语音
+                  <select id="negativeTtsVoice">
+                    <option value="zh-CN-YunyangNeural">云扬 (深沉男声)</option>
+                    <option value="zh-CN-YunxiNeural">云希 (清澈男声)</option>
+                    <option value="zh-CN-YunjianNeural">云健 (运动男声)</option>
+                    <option value="zh-CN-YunxiaNeural">云夏 (活泼男声)</option>
+                    <option value="zh-CN-YunzeNeural">云泽 (沉稳男声)</option>
+                    <option value="zh-CN-XiaoxiaoNeural">晓晓 (温柔女声)</option>
+                    <option value="zh-CN-XiaoyiNeural">晓伊 (知性女声)</option>
+                    <option value="zh-CN-XiaoqiuNeural">晓秋 (成熟女声)</option>
+                  </select>
+                </label>
               </div>
             </div>
 
@@ -252,6 +285,21 @@
                   <input type="file" id="uploadSkillJudge" accept=".skill,.md,SKILL.md" />
                 </div>
               </div>
+              <div class="tts-voice-section">
+                <label>
+                  TTS 语音
+                  <select id="judgeTtsVoice">
+                    <option value="zh-CN-XiaoqiuNeural">晓秋 (成熟女声)</option>
+                    <option value="zh-CN-XiaoxiaoNeural">晓晓 (温柔女声)</option>
+                    <option value="zh-CN-XiaoyiNeural">晓伊 (知性女声)</option>
+                    <option value="zh-CN-YunxiNeural">云希 (清澈男声)</option>
+                    <option value="zh-CN-YunyangNeural">云扬 (深沉男声)</option>
+                    <option value="zh-CN-YunjianNeural">云健 (运动男声)</option>
+                    <option value="zh-CN-YunzeNeural">云泽 (沉稳男声)</option>
+                    <option value="zh-CN-YunxiaNeural">云夏 (活泼男声)</option>
+                  </select>
+                </label>
+              </div>
             </div>
           </section>
 
@@ -271,6 +319,7 @@
         <div class="message-meta">
           <span class="speaker"></span>
           <span class="round"></span>
+          <button class="speaker-btn" title="朗读此条" data-action="speak">▶</button>
         </div>
         <div class="message-body"></div>
       </article>

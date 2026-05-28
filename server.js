@@ -1,6 +1,8 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const os = require("os");
+const { EdgeTTS } = require("node-edge-tts");
 
 const PORT = Number(process.env.PORT || 5173);
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -654,6 +656,39 @@ function matchField(text, label) {
   return match?.[1]?.split("\n")[0]?.trim();
 }
 
+async function handleTTS(req, res) {
+  try {
+    const body = JSON.parse(await readBody(req));
+    const text = body.text?.trim();
+    const voice = body.voice || "zh-CN-YunxiNeural";
+
+    if (!text) {
+      sendJson(res, 400, { error: "Missing text parameter" });
+      return;
+    }
+
+    const tmpFile = path.join(os.tmpdir(), `tts-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.mp3`);
+
+    const tts = new EdgeTTS({
+      voice,
+      outputFormat: "audio-24khz-96kbitrate-mono-mp3"
+    });
+
+    await tts.ttsPromise(text, tmpFile);
+
+    const audioBuffer = fs.readFileSync(tmpFile);
+    fs.unlinkSync(tmpFile);
+
+    sendJson(res, 200, {
+      audio: audioBuffer.toString("base64"),
+      contentType: "audio/mpeg"
+    });
+  } catch (error) {
+    console.error("TTS error:", error.message);
+    sendJson(res, 200, { audio: null, error: error.message || "TTS failed" });
+  }
+}
+
 function serveStatic(req, res) {
   const filePath = sanitizePath(req.url || "/");
   if (!filePath) {
@@ -735,6 +770,12 @@ const server = http.createServer((req, res) => {
   // Streaming Chat API
   if (req.method === "POST" && req.url === "/api/chat/stream") {
     handleChatStream(req, res);
+    return;
+  }
+
+  // TTS API
+  if (req.method === "POST" && req.url === "/api/tts") {
+    handleTTS(req, res);
     return;
   }
 

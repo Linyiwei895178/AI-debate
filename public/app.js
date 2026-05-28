@@ -18,12 +18,19 @@ const elements = {
   resetDebate: $("#resetDebate"),
   exportMarkdown: $("#exportMarkdown"),
   exportJson: $("#exportJson"),
+  autoPlayToggle: $("#autoPlayToggle"),
   template: $("#messageTemplate")
 };
 
-const STORAGE_KEY = "ai-debate-arena-settings-v2";
+const STORAGE_KEY = "ai-debate-arena-settings-v3";
 
 const ROLES = ["affirmative", "negative", "judge"];
+
+const DEFAULT_TTS_VOICES = {
+  affirmative: "zh-CN-YunxiNeural",
+  negative: "zh-CN-YunyangNeural",
+  judge: "zh-CN-XiaoqiuNeural"
+};
 
 let state = {
   plan: [],
@@ -32,7 +39,8 @@ let state = {
   running: false,
   liveResponses: false,
   activeRole: "affirmative",
-  skills: []
+  skills: [],
+  ttsEnabled: false
 };
 
 // ===== 角色配置读取 =====
@@ -44,7 +52,8 @@ function getRoleConfig(role) {
     baseUrl: $(`#${role}BaseUrl`)?.value?.trim() || "https://api.deepseek.com/v1",
     model: $(`#${role}Model`)?.value?.trim() || "deepseek-chat",
     temperature: Number($(`#${role}Temperature`)?.value || 0.7),
-    skillId: $(`#${role}Skill`)?.value || ""
+    skillId: $(`#${role}Skill`)?.value || "",
+    ttsVoice: $(`#${role}TtsVoice`)?.value || DEFAULT_TTS_VOICES[role]
   };
 }
 
@@ -74,7 +83,7 @@ function clamp(value, min, max) {
 
 function saveSettings() {
   const settings = getSettings();
-  const toSave = { ...settings };
+  const toSave = { ...settings, ttsEnabled: state.ttsEnabled };
   ROLES.forEach((role) => {
     if (toSave.roleConfigs[role]) {
       toSave.roleConfigs[role].apiKey = "";
@@ -104,7 +113,12 @@ function loadSettings() {
         if (config.model) $(`#${role}Model`).value = config.model;
         if (config.temperature) $(`#${role}Temperature`).value = config.temperature;
         if (config.skillId) $(`#${role}Skill`).value = config.skillId;
+        if (config.ttsVoice) $(`#${role}TtsVoice`).value = config.ttsVoice;
       });
+    }
+    if (typeof settings.ttsEnabled === "boolean") {
+      state.ttsEnabled = settings.ttsEnabled;
+      updateAutoPlayButton();
     }
   } catch {
     localStorage.removeItem(STORAGE_KEY);
@@ -253,6 +267,45 @@ function setupSkillRefresh() {
   });
 }
 
+// ===== TTS 语音播放 =====
+async function playTts(text, role) {
+  if (!text || text.length < 2) return;
+  const voice = getRoleConfig(role).ttsVoice || DEFAULT_TTS_VOICES[role];
+
+  try {
+    const res = await fetch("/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, voice })
+    });
+    const data = await res.json();
+    if (!data.audio) return;
+
+    const audio = new Audio(`data:${data.contentType};base64,${data.audio}`);
+    await new Promise((resolve) => {
+      audio.onended = resolve;
+      audio.onerror = resolve;
+      audio.play().catch(resolve);
+    });
+  } catch {
+    // TTS 失败不阻断辩论
+  }
+}
+
+function updateAutoPlayButton() {
+  if (!elements.autoPlayToggle) return;
+  const span = elements.autoPlayToggle.querySelector("span");
+  if (state.ttsEnabled) {
+    elements.autoPlayToggle.classList.add("active");
+    elements.autoPlayToggle.title = "自动朗读（开启中）";
+    if (span) span.textContent = "🔊";
+  } else {
+    elements.autoPlayToggle.classList.remove("active");
+    elements.autoPlayToggle.title = "自动朗读（关闭中）";
+    if (span) span.textContent = "🔇";
+  }
+}
+
 // ===== 辩论逻辑 =====
 function buildPlan(settings) {
   const plan = [
@@ -292,7 +345,8 @@ function startDebate() {
     running: false,
     liveResponses: false,
     activeRole: state.activeRole,
-    skills: state.skills
+    skills: state.skills,
+    ttsEnabled: state.ttsEnabled
   };
 
   elements.transcript.classList.remove("empty");
@@ -321,6 +375,11 @@ async function runNextTurn() {
   try {
     const text = await requestAiSpeech(settings, turn, loadingId);
     updateMessage(loadingId, text);
+
+    // 自动朗读（等待播放完毕再进入下一轮）
+    const role = turn.side === "A" ? "affirmative" : turn.side === "B" ? "negative" : "judge";
+    if (state.ttsEnabled) await playTts(text, role);
+
     state.transcript.push({
       speaker: turn.speaker,
       phase: turn.phase,
@@ -485,6 +544,7 @@ function addMessage(entry) {
   const id = crypto.randomUUID();
   const node = elements.template.content.firstElementChild.cloneNode(true);
   node.dataset.id = id;
+  node.dataset.role = entry.side === "A" ? "affirmative" : entry.side === "B" ? "negative" : "judge";
   node.classList.toggle("side-b", entry.side === "B");
   node.classList.toggle("judge", entry.side === "judge");
   node.querySelector(".speaker").textContent = entry.speaker;
@@ -524,7 +584,8 @@ function resetDebate() {
     running: false,
     liveResponses: false,
     activeRole: state.activeRole,
-    skills: state.skills
+    skills: state.skills,
+    ttsEnabled: state.ttsEnabled
   };
   elements.transcript.classList.add("empty");
   elements.transcript.innerHTML = `
@@ -654,6 +715,7 @@ function loadDebateFromHistory(id) {
     const id = crypto.randomUUID();
     const node = elements.template.content.firstElementChild.cloneNode(true);
     node.dataset.id = id;
+    node.dataset.role = entry.side === "A" ? "affirmative" : entry.side === "B" ? "negative" : "judge";
     node.classList.toggle("side-b", entry.side === "B");
     node.classList.toggle("judge", entry.side === "judge");
     node.querySelector(".speaker").textContent = entry.speaker;
@@ -724,6 +786,24 @@ document.addEventListener("input", (event) => {
 elements.startDebate.addEventListener("click", startDebate);
 elements.nextTurn.addEventListener("click", runNextTurn);
 elements.autoRun.addEventListener("click", runAll);
+
+// 自动朗读切换
+elements.autoPlayToggle.addEventListener("click", () => {
+  state.ttsEnabled = !state.ttsEnabled;
+  updateAutoPlayButton();
+  saveSettings();
+});
+
+// 消息上的播放按钮（事件委托）
+elements.transcript.addEventListener("click", (event) => {
+  const btn = event.target.closest("[data-action='speak']");
+  if (!btn) return;
+  const msg = btn.closest(".message");
+  if (!msg) return;
+  const text = msg.querySelector(".message-body").textContent;
+  const role = msg.dataset.role || "affirmative";
+  playTts(text, role);
+});
 elements.resetDebate.addEventListener("click", resetDebate);
 elements.exportMarkdown.addEventListener("click", exportMarkdown);
 elements.exportJson.addEventListener("click", exportJson);
