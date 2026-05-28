@@ -111,8 +111,26 @@ function loadSettings() {
   }
 }
 
+// ===== 协议检测 =====
+const IS_FILE_PROTOCOL = window.location.protocol === "file:";
+const SERVER_URL = "http://localhost:5173";
+
+if (IS_FILE_PROTOCOL) {
+  document.addEventListener("DOMContentLoaded", () => {
+    const banner = document.getElementById("fileProtocolWarning");
+    if (banner) {
+      banner.style.display = "block";
+      banner.querySelector(".server-url").textContent = SERVER_URL;
+    }
+  });
+}
+
 // ===== Skill 系统 =====
 async function scanSkills() {
+  if (IS_FILE_PROTOCOL) {
+    console.warn("技能扫描需要服务器，请通过 " + SERVER_URL + " 访问");
+    return false;
+  }
   try {
     const res = await fetch("/api/skills");
     if (!res.ok) {
