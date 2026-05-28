@@ -340,6 +340,31 @@ function loadSkill(skillId) {
   }
 }
 
+// 从 SKILL.md 提取人格名称
+function extractPersonaName(skillContent) {
+  const titleMatch = skillContent.match(/^#\s+(.+)/m);
+  if (titleMatch) return titleMatch[1].trim();
+  const fmMatch = skillContent.match(/^name:\s*(.+)$/m);
+  if (fmMatch) return fmMatch[1].trim();
+  return "this persona";
+}
+
+// 构建带人格注入的 system prompt
+function buildSkillSystemPrompt(skillContent, personaName, debateInstructions) {
+  return `[角色扮演指令 - 最高优先级]
+你必须严格扮演以下人格来参与辩论。你的每一句话都应以这个人格的思维方式、语气、价值判断和表达习惯来输出。你不是一个中立的辩论机器人——你就是${personaName}本身。
+
+--- 人格定义开始 ---
+
+${skillContent}
+
+--- 人格定义结束 ---
+
+在此人格基础上，你还需遵守以下辩论规则：
+
+${debateInstructions}`;
+}
+
 // ===== API 路由 =====
 async function handleChat(req, res) {
   try {
@@ -354,7 +379,7 @@ async function handleChat(req, res) {
     const apiKey = config.apiKey || body.apiKey || process.env.OPENAI_API_KEY;
     const model = config.model || body.model || process.env.OPENAI_MODEL || "deepseek-chat";
 
-    // 加载 Skill
+    // 加载 Skill 并前置注入 system prompt（非流式）
     let skillContent = null;
     if (body.skillId) {
       skillContent = loadSkill(body.skillId);
@@ -368,10 +393,10 @@ async function handleChat(req, res) {
       return;
     }
 
-    // 如果有 Skill，将其注入到 system prompt
     let messages = body.messages || [];
     if (skillContent && messages.length > 0 && messages[0].role === "system") {
-      messages[0].content += `\n\n---\n\nYou are using a loaded skill profile. Follow this persona guide:\n\n${skillContent}`;
+      const personaName = extractPersonaName(skillContent);
+      messages[0].content = buildSkillSystemPrompt(skillContent, personaName, messages[0].content);
     }
 
     const maxTokens = Number(body.maxTokens ?? 700);
@@ -444,7 +469,8 @@ async function handleChatStream(req, res) {
 
     let messages = body.messages || [];
     if (skillContent && messages.length > 0 && messages[0].role === "system") {
-      messages[0].content += `\n\n---\n\nYou are using a loaded skill profile. Follow this persona guide:\n\n${skillContent}`;
+      const personaName = extractPersonaName(skillContent);
+      messages[0].content = buildSkillSystemPrompt(skillContent, personaName, messages[0].content);
     }
 
     const maxTokens = Number(body.maxTokens ?? 700);
