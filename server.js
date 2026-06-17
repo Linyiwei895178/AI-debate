@@ -20,6 +20,15 @@ const MIME_TYPES = {
   ".md": "text/markdown; charset=utf-8"
 };
 
+// 导入技能管理模块
+const { 
+  scanSkills, 
+  loadSkill, 
+  extractPersonaName, 
+  buildSkillSystemPrompt,
+  extractSkillName 
+} = require("./src/skillManager");
+
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let data = "";
@@ -47,325 +56,6 @@ function sanitizePath(urlPath) {
   return resolved.startsWith(PUBLIC_DIR) ? resolved : null;
 }
 
-// ===== Skill 系统 =====
-function extractSkillName(content, fallbackId) {
-  // 优先用 # heading 作为显示名称（比 front matter name 更人类可读）
-  const titleMatch = content.match(/^#\s+(.+)/m);
-  if (titleMatch) return titleMatch[1].trim();
-  // 其次用 front matter 中的 name 字段
-  const frontMatterMatch = content.match(/^---\s*\n([\s\S]*?)\n---/);
-  if (frontMatterMatch) {
-    const nameMatch = frontMatterMatch[1].match(/^name:\s*(.+)$/m);
-    if (nameMatch) return nameMatch[1].trim();
-  }
-  return fallbackId.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-function scanSkills() {
-  try {
-    const allSkills = [];
-    
-    // 扫描 .agents/skills 目录
-    if (fs.existsSync(SKILLS_DIR)) {
-      const entries = fs.readdirSync(SKILLS_DIR, { withFileTypes: true });
-      
-      for (const entry of entries) {
-        const fullPath = path.join(SKILLS_DIR, entry.name);
-        
-        if (entry.isDirectory()) {
-          const skillMdPath = path.join(fullPath, "SKILL.md");
-          if (!fs.existsSync(skillMdPath)) continue;
-          
-          const content = fs.readFileSync(skillMdPath, "utf-8");
-          allSkills.push({
-            id: entry.name,
-            name: extractSkillName(content, entry.name),
-            fileName: "SKILL.md",
-            folderPath: fullPath,
-            preview: content.substring(0, 200).replace(/[#*`]/g, "").trim() + "...",
-            source: "agents"
-          });
-        } else if (entry.isFile()) {
-          const isSkill = entry.name.endsWith(".skill");
-          const isMd = entry.name.endsWith(".md") && entry.name !== "SKILL.md";
-          if (!isSkill && !isMd) continue;
-          
-          const content = fs.readFileSync(fullPath, "utf-8");
-          const id = entry.name.replace(/\.(skill|md)$/, "");
-          allSkills.push({
-            id,
-            name: extractSkillName(content, id),
-            fileName: entry.name,
-            filePath: fullPath,
-            preview: content.substring(0, 200).replace(/[#*`]/g, "").trim() + "...",
-            source: "agents"
-          });
-        }
-      }
-    }
-    
-    // 扫描 public/skills 目录
-    if (fs.existsSync(PUBLIC_SKILLS_DIR)) {
-      const entries = fs.readdirSync(PUBLIC_SKILLS_DIR, { withFileTypes: true });
-      
-      for (const entry of entries) {
-        const fullPath = path.join(PUBLIC_SKILLS_DIR, entry.name);
-        
-        if (entry.isDirectory()) {
-          const skillMdPath = path.join(fullPath, "SKILL.md");
-          if (!fs.existsSync(skillMdPath)) continue;
-          
-          const content = fs.readFileSync(skillMdPath, "utf-8");
-          allSkills.push({
-            id: entry.name,
-            name: extractSkillName(content, entry.name),
-            fileName: "SKILL.md",
-            folderPath: fullPath,
-            preview: content.substring(0, 200).replace(/[#*`]/g, "").trim() + "...",
-            source: "public"
-          });
-        } else if (entry.isFile()) {
-          const isSkill = entry.name.endsWith(".skill");
-          const isMd = entry.name.endsWith(".md") && entry.name !== "SKILL.md";
-          if (!isSkill && !isMd) continue;
-          
-          const content = fs.readFileSync(fullPath, "utf-8");
-          const id = entry.name.replace(/\.(skill|md)$/, "");
-          allSkills.push({
-            id,
-            name: extractSkillName(content, id),
-            fileName: entry.name,
-            filePath: fullPath,
-            preview: content.substring(0, 200).replace(/[#*`]/g, "").trim() + "...",
-            source: "public"
-          });
-        }
-      }
-    }
-    
-    return allSkills;
-  } catch (err) {
-    console.error("scanSkills error:", err);
-    return [];
-  }
-}
-
-// 添加一个更健壮的技能扫描函数，包含调试信息
-function scanSkillsRobust() {
-  try {
-    const allSkills = [];
-    
-    // 扫描 .agents/skills 目录
-    console.log("开始扫描技能目录:", SKILLS_DIR);
-    
-    if (fs.existsSync(SKILLS_DIR)) {
-      const entries = fs.readdirSync(SKILLS_DIR, { withFileTypes: true });
-      
-      console.log(`技能目录中共有 ${entries.length} 个项目:`);
-      
-      for (const entry of entries) {
-        const fullPath = path.join(SKILLS_DIR, entry.name);
-        console.log(`  - ${entry.name} (${entry.isDirectory() ? '目录' : '文件'})`);
-
-        if (entry.isDirectory()) {
-          const skillMdPath = path.join(fullPath, "SKILL.md");
-          if (!fs.existsSync(skillMdPath)) {
-            console.log(`    跳过目录 ${entry.name}，因为缺少 SKILL.md 文件`);
-            continue;
-          }
-
-          try {
-            const content = fs.readFileSync(skillMdPath, "utf-8");
-            const skillName = extractSkillName(content, entry.name);
-            allSkills.push({
-              id: entry.name,
-              name: skillName,
-              fileName: "SKILL.md",
-              folderPath: fullPath,
-              preview: content.substring(0, 200).replace(/[#*`]/g, "").trim() + "...",
-              source: "agents"
-            });
-            console.log(`    成功加载技能: ${skillName}`);
-          } catch (readErr) {
-            console.error(`    读取技能文件失败 ${entry.name}:`, readErr.message);
-            continue;
-          }
-        } else if (entry.isFile()) {
-          const isSkill = entry.name.endsWith(".skill");
-          const isMd = entry.name.endsWith(".md") && entry.name !== "SKILL.md";
-          if (!isSkill && !isMd) {
-            console.log(`    跳过文件 ${entry.name}，因为它不是有效的技能文件`);
-            continue;
-          }
-
-          try {
-            const content = fs.readFileSync(fullPath, "utf-8");
-            const id = entry.name.replace(/\.(skill|md)$/, "");
-            const skillName = extractSkillName(content, id);
-            allSkills.push({
-              id,
-              name: skillName,
-              fileName: entry.name,
-              filePath: fullPath,
-              preview: content.substring(0, 200).replace(/[#*`]/g, "").trim() + "...",
-              source: "agents"
-            });
-            console.log(`    成功加载技能文件: ${skillName}`);
-          } catch (readErr) {
-            console.error(`    读取技能文件失败 ${entry.name}:`, readErr.message);
-            continue;
-          }
-        }
-      }
-    } else {
-      console.log("技能目录不存在:", SKILLS_DIR);
-    }
-    
-    // 扫描 public/skills 目录
-    console.log("开始扫描公共技能目录:", PUBLIC_SKILLS_DIR);
-    
-    if (fs.existsSync(PUBLIC_SKILLS_DIR)) {
-      const entries = fs.readdirSync(PUBLIC_SKILLS_DIR, { withFileTypes: true });
-      
-      console.log(`公共技能目录中共有 ${entries.length} 个项目:`);
-      
-      for (const entry of entries) {
-        const fullPath = path.join(PUBLIC_SKILLS_DIR, entry.name);
-        console.log(`  - ${entry.name} (${entry.isDirectory() ? '目录' : '文件'})`);
-
-        if (entry.isDirectory()) {
-          const skillMdPath = path.join(fullPath, "SKILL.md");
-          if (!fs.existsSync(skillMdPath)) {
-            console.log(`    跳过目录 ${entry.name}，因为缺少 SKILL.md 文件`);
-            continue;
-          }
-
-          try {
-            const content = fs.readFileSync(skillMdPath, "utf-8");
-            const skillName = extractSkillName(content, entry.name);
-            allSkills.push({
-              id: entry.name,
-              name: skillName,
-              fileName: "SKILL.md",
-              folderPath: fullPath,
-              preview: content.substring(0, 200).replace(/[#*`]/g, "").trim() + "...",
-              source: "public"
-            });
-            console.log(`    成功加载技能: ${skillName}`);
-          } catch (readErr) {
-            console.error(`    读取技能文件失败 ${entry.name}:`, readErr.message);
-            continue;
-          }
-        } else if (entry.isFile()) {
-          const isSkill = entry.name.endsWith(".skill");
-          const isMd = entry.name.endsWith(".md") && entry.name !== "SKILL.md";
-          if (!isSkill && !isMd) {
-            console.log(`    跳过文件 ${entry.name}，因为它不是有效的技能文件`);
-            continue;
-          }
-
-          try {
-            const content = fs.readFileSync(fullPath, "utf-8");
-            const id = entry.name.replace(/\.(skill|md)$/, "");
-            const skillName = extractSkillName(content, id);
-            allSkills.push({
-              id,
-              name: skillName,
-              fileName: entry.name,
-              filePath: fullPath,
-              preview: content.substring(0, 200).replace(/[#*`]/g, "").trim() + "...",
-              source: "public"
-            });
-            console.log(`    成功加载技能文件: ${skillName}`);
-          } catch (readErr) {
-            console.error(`    读取技能文件失败 ${entry.name}:`, readErr.message);
-            continue;
-          }
-        }
-      }
-    } else {
-      console.log("公共技能目录不存在:", PUBLIC_SKILLS_DIR);
-    }
-
-    console.log(`扫描完成，共找到 ${allSkills.length} 个技能`);
-    return allSkills;
-  } catch (err) {
-    console.error("scanSkillsRobust error:", err);
-    return [];
-  }
-}
-
-// 改进的技能上传函数，支持文件夹结构上传
-async function uploadSkillFolder(role, folderName, files) {
-  try {
-    const folderPath = path.join(SKILLS_DIR, folderName);
-    
-    // 创建文件夹
-    if (!fs.existsSync(folderPath)) {
-      fs.mkdirSync(folderPath, { recursive: true });
-    }
-    
-    // 保存所有文件
-    for (const [filename, content] of Object.entries(files)) {
-      const filePath = path.join(folderPath, filename);
-      fs.writeFileSync(filePath, content, "utf-8");
-    }
-    
-    return { success: true, id: folderName };
-  } catch (error) {
-    console.error("uploadSkillFolder error:", error);
-    return { success: false, error: error.message };
-  }
-}
-
-function loadSkill(skillId) {
-  try {
-    // 先尝试加载文件夹中的 SKILL.md
-    const folderPath = path.join(SKILLS_DIR, skillId);
-    const skillMdPath = path.join(folderPath, "SKILL.md");
-    if (fs.existsSync(skillMdPath)) {
-      return fs.readFileSync(skillMdPath, "utf-8");
-    }
-    // 再尝试加载 .skill 文件
-    let filePath = path.join(SKILLS_DIR, `${skillId}.skill`);
-    if (fs.existsSync(filePath)) {
-      return fs.readFileSync(filePath, "utf-8");
-    }
-    // 最后尝试加载 .md 文件
-    filePath = path.join(SKILLS_DIR, `${skillId}.md`);
-    if (fs.existsSync(filePath)) {
-      return fs.readFileSync(filePath, "utf-8");
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-// 从 SKILL.md 提取人格名称
-function extractPersonaName(skillContent) {
-  const titleMatch = skillContent.match(/^#\s+(.+)/m);
-  if (titleMatch) return titleMatch[1].trim();
-  const fmMatch = skillContent.match(/^name:\s*(.+)$/m);
-  if (fmMatch) return fmMatch[1].trim();
-  return "this persona";
-}
-
-// 构建带人格注入的 system prompt
-function buildSkillSystemPrompt(skillContent, personaName, debateInstructions) {
-  return `[角色扮演指令 - 最高优先级]
-你必须严格扮演以下人格来参与辩论。你的每一句话都应以这个人格的思维方式、语气、价值判断和表达习惯来输出。你不是一个中立的辩论机器人——你就是${personaName}本身。
-
---- 人格定义开始 ---
-
-${skillContent}
-
---- 人格定义结束 ---
-
-在此人格基础上，你还需遵守以下辩论规则：
-
-${debateInstructions}`;
-}
 
 // ===== API 路由 =====
 async function handleChat(req, res) {
@@ -752,6 +442,29 @@ const server = http.createServer((req, res) => {
           throw new Error("Missing folder name");
         }
         
+        // 改进的技能上传函数，支持文件夹结构上传
+        const uploadSkillFolder = async (role, folderName, files) => {
+          try {
+            const folderPath = path.join(SKILLS_DIR, folderName);
+            
+            // 创建文件夹
+            if (!fs.existsSync(folderPath)) {
+              fs.mkdirSync(folderPath, { recursive: true });
+            }
+            
+            // 保存所有文件
+            for (const [filename, content] of Object.entries(files)) {
+              const filePath = path.join(folderPath, filename);
+              fs.writeFileSync(filePath, content, "utf-8");
+            }
+            
+            return { success: true, id: folderName };
+          } catch (error) {
+            console.error("uploadSkillFolder error:", error);
+            return { success: false, error: error.message };
+          }
+        };
+        
         const result = await uploadSkillFolder(null, folderName, files);
         sendJson(res, 200, result);
       } catch (error) {
@@ -792,7 +505,7 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, () => {
   console.log(`AI Debate Arena is running at http://localhost:${PORT}`);
   console.log(`Skills directory: ${SKILLS_DIR}`);
-  const skills = scanSkillsRobust();
+  const skills = scanSkills();
   if (skills.length > 0) {
     console.log(`Loaded ${skills.length} skill(s): ${skills.map((s) => s.name).join(", ")}`);
   }
