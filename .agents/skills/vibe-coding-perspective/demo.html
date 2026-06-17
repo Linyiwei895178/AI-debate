@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vibe Coding Perspective Demo</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e6e6e6;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #4cc9f0;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 0 0 10px rgba(76, 201, 240, 0.5);
+        }
+        .demo-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            border-left: 4px solid #4cc9f0;
+        }
+        .demo-section h2 {
+            color: #f72585;
+            margin-top: 0;
+        }
+        .principle {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .principle-number {
+            background: #4361ee;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+        .principle-content {
+            flex: 1;
+        }
+        .code-example {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            margin: 15px 0;
+            border-left: 3px solid #f72585;
+        }
+        .highlight {
+            color: #f72585;
+            font-weight: bold;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: #a9a9a9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Vibe Coding Perspective</h1>
+        
+        <div class="demo-section">
+            <h2>核心理念</h2>
+            <div class="principle">
+                <div class="principle-number">1</div>
+                <div class="principle-content">
+                    <strong>极简主义架构</strong> - 先做能工作的最小可行方案，再逐步优化
+                    <div class="code-example">
+                        // 传统方式：复杂架构<br>
+                        // 优化后：简单架构<br>
+                        // 复杂度指数 = 功能数量 × 架构层级数
+                    </div>
+                </div>
+            </div>
+            <div class="principle">
+                <div class="principle-number">2</div>
+                <div class="principle-content">
+                    <strong>快速验证法</strong> - 用最小投入验证最大假设，快速试错
+                    <div class="code-example">
+                        // 先做原型<br>
+                        // 收集反馈<br>
+                        // 快速迭代
+                    </div>
+                </div>
+            </div>
+            <div class="principle">
+                <div class="principle-number">3</div>
+                <div class="principle-content">
+                    <strong>技术演进锚定</strong> - 从技术发展趋势评估方案价值
+                    <div class="code-example">
+                        // 看趋势<br>
+                        // 看需求<br>
+                        // 看社区
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <h2>实践应用</h2>
+            <div class="principle">
+                <div class="principle-number">4</div>
+                <div class="principle-content">
+                    <strong>开源协作精神</strong> - 为社区创造价值，通过贡献获得影响力
+                </div>
+            </div>
+            <div class="principle">
+                <div class="principle-number">5</div>
+                <div class="principle-content">
+                    <strong>工程效率优先</strong> - 代码的首要目标是解决问题，其次是可读性和可维护性
+                </div>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <h2>决策启发式</h2>
+            <ul>
+                <li><span class="highlight">先验证再完善</span> - 不接受「这个功能必须做」的假设</li>
+                <li><span class="highlight">最小可行方案</span> - 先做能工作的最小版本</li>
+                <li><span class="highlight">技术演进视角</span> - 从技术发展趋势评估方案价值</li>
+                <li><span class="highlight">社区价值导向</span> - 选择能为社区创造价值的技术</li>
+            </ul>
+        </div>
+
+        <div class="footer">
+            <p>Vibe Coding Perspective Demo</p>
+            <p>代码不只是实现功能，更是表达思维和构建未来的工具</p>
+        </div>
+    </div>
+</body>
+</html>
